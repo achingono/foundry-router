@@ -419,3 +419,11 @@ Prepared translated settlement retains each ambiguous 5xx upload estimate and tr
 upstream closure as a terminal owned-cleanup outcome. One exact pending close task retains
 capacity until completion; cancellation preserves actual/fallback financial facts. **Implemented,
 default off; independent re-review approved.** See [remediation evidence](../plans/azure-large-intake-20261120/translated-integration-remediation-evidence.md).
+
+## Completion console observations
+
+| Requirement | Status | Owning code | Verification |
+|---|---|---|---|
+| Opt-in bounded redacted completion events with server-owned identity | Implemented locally, default off | `metrics/completion.py`, config/main wiring | `test_completion_metrics.py` |
+| Console backpressure/failure cannot alter streaming or financial settlement | Implemented locally | Existing metrics boundary wrapper | `test_completion_pipeline.py`, queue-pressure regressions |
+| Deployed deduplication/completeness, alerts and actual replica scaling | Planned | Existing Azure Monitor/Log Analytics | [Completion operations](../operations/completion-logs.md); live gates remain open |

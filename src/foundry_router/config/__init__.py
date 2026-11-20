@@ -667,6 +667,9 @@ class Settings(BaseSettings):
     table_quota_name: str = Field(
         default="routerquota", validation_alias="FOUNDRY_TABLE_QUOTA_NAME"
     )
+    completion_logs_enabled: bool = Field(
+        default=False, validation_alias="FOUNDRY_COMPLETION_LOGS_ENABLED"
+    )
     telemetry_enabled: bool = Field(default=False, validation_alias="FOUNDRY_TELEMETRY_ENABLED")
     telemetry_endpoint: str = Field(
         default="", validation_alias="FOUNDRY_TELEMETRY_ENDPOINT", repr=False
@@ -1245,6 +1248,13 @@ class Settings(BaseSettings):
                 for key, backend in self.backends.items()
             ):
                 raise ValueError("Table quota requires nonempty limits for every backend group")
+
+        if self.completion_logs_enabled:
+            from foundry_router.metrics.completion import (  # noqa: PLC0415 -- opt-in boundary
+                validate_labels,
+            )
+
+            validate_labels([*self.models, *self.backends])
 
         if self.telemetry_enabled:
             raw = self.telemetry_endpoint

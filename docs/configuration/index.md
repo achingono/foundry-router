@@ -515,3 +515,7 @@ preserves one CRC-valid, nonempty `caBX` provenance chunk up to 64 KiB between
 IHDR and IDAT. Embedded provenance is opaque and its authenticity is unverified.
 The 1 MiB image, 1024 RGB/RGBA raster, chunk and expansion bounds remain. Other
 ancillary chunks fail; the default Google inspection profile rejects `caBX`.
+
+## Completion console observations (Implemented locally, disabled by default)
+
+`FOUNDRY_COMPLETION_LOGS_ENABLED=true` adds bounded JSON observations to the existing console stream. It requires no OTLP endpoint or new Azure collector. Model/backend identifiers must be at most128UTF-8bytes, without URL schemes or control characters; configured namespace separators remain supported. The default is false. Production activation requires its reviewed image/configuration and ingestion acceptance. See [completion operations](../operations/completion-logs.md).

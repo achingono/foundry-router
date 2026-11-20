@@ -1,0 +1,15 @@
+# Completion telemetry implementation evidence
+
+Status: Implemented locally and independently approved with the setting disabled by default. Azure ingestion/completeness, production activation, alerts and scale acceptance remain open.
+
+The nine-file frozen implementation is `/private/tmp/foundry-completion-telemetry-freeze.json`, SHA256 `b75936d6c29234506d33ab56491f3b8874a24d7c26a82acc2911cb777f6aee23`, based on runtime commit `1c25419`. Independent deep review approved this artifact with no Critical/Major finding and independently ran 32 focused tests.
+
+Final owning-source verification passed 4,138 tests, with three platform skips and 20 Docker/Azurite deselections, at 90.58% coverage. Focused verification passed 52 tests with 100% statement coverage of the 119-statement completion module. Tests include real streaming/nonstreaming API forwarding and synthetic credit settlement with an injected sink failure, bounded queue pressure, numeric rejection, record-size bounds, field redaction, process/event identity, lifecycle closure and default-off/OTLP coexistence.
+
+Whole-tree Ruff lint and strict mypy (80 source modules) passed. All 310 Python source/test/script files passed formatting. Whole-repository formatting also inspected Markdown and flagged the unchanged frozen `production-table-cutover-20261120/scan-amendment.md` snippet; that artifact was preserved. All 118 relative links in the four changed operational/configuration/traceability documents passed, as did final whitespace and frozen-hash checks. The conditional SonarQube scan script is absent.
+
+Final local Linux/amd64 Docker image: `foundry-router:completion-telemetry-local`, image digest `sha256:16151e3d79c4606c56da069b06dfe660611b95ee0cb8125a65daf4d8a7ecb88a`. Installed main/config/completion source hashes matched the frozen artifact exactly. The network-disabled installed-runtime fixture ran three child processes with actual application lifespans, health requests and completion observations. All three exited naturally; six unique events across three process identities remained six after duplicate/reverse input, with USD3 synthetic estimated cost and clean sink receipts. This is Linux semantic evidence under emulation, not native resource capacity or Azure aggregation acceptance.
+
+Final private verification logs: `/private/tmp/foundry-completion-path-final.log`, `foundry-completion-focused-module-final.log`, `foundry-completion-docker-final.log`, `foundry-completion-linux-final.log`; installed-source receipt `foundry-completion-image-source.json`. Earlier sandbox loopback, ambiguous duplicate-source coverage and pre-final-image checks were corrected before these final results. No provider, Azure or deployment effect occurred.
+
+Activation setting for the exact capacity/deployment candidate: `FOUNDRY_COMPLETION_LOGS_ENABLED=true`; OTLP can remain disabled. See [completion operations](../../operations/completion-logs.md), [preservation amendment](production-preservation-amendment.md) and [independent plan review](production-preservation-review.md).

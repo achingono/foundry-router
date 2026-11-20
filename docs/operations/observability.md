@@ -122,3 +122,7 @@ Actual local two-worker periodic collection, repeated/out-of-order snapshots and
 produced nine requests, $4.50 synthetic estimated cost and matching histogram/exclusion totals.
 This verifies local central aggregation semantics. Production remains memory/one until
 Table real-provider, admission, deployed collector and scale-out acceptance gates pass.
+
+## Existing console-log aggregation alternative
+
+[Completion console observations](completion-logs.md) are implemented locally behind the default-off `FOUNDRY_COMPLETION_LOGS_ENABLED` setting. They add bounded process/event identities and redacted completion measurements at existing metrics sites. Existing Azure Monitor ingress/resource metrics and Log Analytics can support the reviewed production preservation approach; deployed ingestion/completeness, alerts and scale acceptance are still unverified.

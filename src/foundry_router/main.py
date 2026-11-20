@@ -337,8 +337,14 @@ def _build_metrics_store(settings: Any) -> Any:
     if settings.telemetry_enabled:
         from foundry_router.metrics.otlp import OtlpMetricsStore
 
-        return OtlpMetricsStore(settings)
-    return InMemoryMetricsStore()
+        store: Any = OtlpMetricsStore(settings)
+    else:
+        store = InMemoryMetricsStore()
+    if settings.completion_logs_enabled:
+        from foundry_router.metrics.completion import CompletionMetricsStore
+
+        store = CompletionMetricsStore(store, settings)
+    return store
 
 
 async def _close_metrics_lifetime() -> None:
@@ -388,7 +394,11 @@ async def lifespan(_app: FastAPI) -> Any:
         models=list(settings.models.keys()),
     )
     global _metrics_store
-    if settings.telemetry_enabled or not isinstance(_metrics_store, InMemoryMetricsStore):
+    if (
+        settings.telemetry_enabled
+        or settings.completion_logs_enabled
+        or not isinstance(_metrics_store, InMemoryMetricsStore)
+    ):
         _metrics_store = _build_metrics_store(settings)
     try:
         # Combination-exclusion counters are process-local by design (memory-backed
