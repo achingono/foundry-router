@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import os
+import struct
 import sys
+import zlib
 
 import httpx
 from fastapi import FastAPI
 from structlog import get_logger
 
 from foundry_router.api.azure_intake import AzureIntakeDeliveryMiddleware, AzureIntakeRuntime
+from foundry_router.api.google_output_delivery import GeneratedOutputDeliveryMiddleware
 from foundry_router.api.routes.openai import build_router
 from foundry_router.auth import verify_client_auth
 from foundry_router.backends import AllowedBackendClient
@@ -31,17 +35,36 @@ class Events(httpx.AsyncByteStream):
         yield b"data: [DONE]\n\n"
 
 
-async def verify() -> dict[str, object]:  # noqa: PLR0915 -- complete owned lifetime fixture
+async def verify(provider: str = "azure_foundry") -> dict[str, object]:  # noqa: PLR0915 -- complete owned lifetime fixture
     if sys.platform != "linux":
         raise AssertionError("Linux fixture required")
     settings = Settings(
         _env_file=None,
         client_api_keys_json='["synthetic-client"]',
         admin_api_keys_json='["synthetic-admin"]',
-        backends_json='{"a":{"endpoint":"https://native.invalid","credential":"synthetic-provider","deployment":"physical-a"}}',
-        models_json='{"logical":{"backends":{"a":1}}}',
+        backends_json=json.dumps(
+            {
+                "a": {
+                    "endpoint": "https://native.invalid",
+                    "credential": "synthetic-provider",
+                    "deployment": "physical-a",
+                    "provider": provider,
+                }
+            }
+        ),
+        models_json=json.dumps(
+            {"logical": {"backends": {"a": 1}, "streaming_enabled": provider == "azure_foundry"}}
+        ),
         model_aliases_json='{"alias":"logical"}',
-        pricing_json='{"logical":{"input_per_million":10,"output_per_million":30}}',
+        pricing_json=json.dumps(
+            {
+                "logical": {
+                    "input_per_million": 0 if provider == "azure_mai" else 10,
+                    "output_per_million": 0 if provider == "azure_mai" else 30,
+                    **({"image_output_per_image": 0.1} if provider == "azure_mai" else {}),
+                }
+            }
+        ),
         backend_cycle_start_day_json='{"a":1}',
         backend_cycle_allowance_usd_json='{"a":200}',
         backend_initial_estimated_remaining_usd_json='{"a":200}',
@@ -77,6 +100,18 @@ async def verify() -> dict[str, object]:  # noqa: PLR0915 -- complete owned life
     upstream_count = 0
     lengths = []
 
+    def png_chunk(kind, data):
+        return (
+            struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        )
+
+    image = (
+        b"\x89PNG\r\n\x1a\n"
+        + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 1024, 1024, 8, 6, 0, 0, 0))
+        + png_chunk(b"IDAT", zlib.compress((b"\0" * 4097) * 1024))
+        + png_chunk(b"IEND", b"")
+    )
+
     async def handler(request):
         nonlocal upstream_count
         wire = await request.aread()
@@ -89,6 +124,26 @@ async def verify() -> dict[str, object]:  # noqa: PLR0915 -- complete owned life
         if body.get("stream"):
             return httpx.Response(
                 200, stream=Events(), headers={"content-type": "text/event-stream"}
+            )
+        if provider == "azure_anthropic":
+            assert len(body["messages"][0]["content"][0]["text"].encode()) > 2 * MIB
+            return httpx.Response(
+                200,
+                json={
+                    "id": "msg_test",
+                    "type": "message",
+                    "role": "assistant",
+                    "model": "physical-a",
+                    "content": [{"type": "text", "text": "ok"}],
+                    "stop_reason": "end_turn",
+                    "stop_sequence": None,
+                    "usage": {"input_tokens": 5, "output_tokens": 2},
+                },
+            )
+        if provider == "azure_mai":
+            assert len(body["prompt"].encode()) > 2 * MIB
+            return httpx.Response(
+                200, json={"data": [{"b64_json": base64.b64encode(image).decode()}]}
             )
         return httpx.Response(200, json={"usage": {"input_tokens": 5, "output_tokens": 2}})
 
@@ -114,6 +169,7 @@ async def verify() -> dict[str, object]:  # noqa: PLR0915 -- complete owned life
         )
     )
     app.add_middleware(AzureIntakeDeliveryMiddleware)
+    app.add_middleware(GeneratedOutputDeliveryMiddleware)
 
     async def identity(scope, receive, send):
         scope.setdefault("state", {}).update(
@@ -126,16 +182,18 @@ async def verify() -> dict[str, object]:  # noqa: PLR0915 -- complete owned life
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=identity), base_url="http://synthetic"
         ) as downstream:
-            for text, stream in [
-                ("ordinary", False),
-                ("x" * (8 * MIB), False),
-                ("é" * (4 * MIB), False),
-                ("x" * (8 * MIB), True),
-            ]:
-                raw = json.dumps(
-                    {"model": "alias", "input": text, "max_output_tokens": 8, "stream": stream},
-                    ensure_ascii=False,
-                ).encode()
+            cases = [("x" * (8 * MIB), False), ("é" * (4 * MIB), False)]
+            if provider == "azure_foundry":
+                cases = [("ordinary", False), *cases, ("x" * (8 * MIB), True)]
+            for text, stream in cases:
+                payload = {"input": text, "metadata": {"note": "😀" * 512}, "model": "alias"}
+                if provider == "azure_mai":
+                    payload["tools"] = [
+                        {"type": "image_generation", "output_format": "png", "size": "1024x1024"}
+                    ]
+                else:
+                    payload.update(max_output_tokens=8, stream=stream)
+                raw = json.dumps(payload, ensure_ascii=False).encode()
                 response = await downstream.post(
                     "/openai/v1/responses",
                     content=raw,
@@ -144,6 +202,12 @@ async def verify() -> dict[str, object]:  # noqa: PLR0915 -- complete owned life
                 assert response.status_code == 200, response.content[:1024]
                 if stream:
                     assert response.content.endswith(b"data: [DONE]\n\n")
+                if provider != "azure_foundry":
+                    assert response.json()["metadata"] == payload["metadata"]
+                if provider == "azure_mai":
+                    assert (
+                        response.json()["output"][0]["result"] == base64.b64encode(image).decode()
+                    )
                 assert runtime.resources.active == runtime.resources.scratch_reserved == 0
                 assert not runtime.resources.leases and not list(root.iterdir())
                 assert not credit._reservations
@@ -154,12 +218,16 @@ async def verify() -> dict[str, object]:  # noqa: PLR0915 -- complete owned life
                         "input_bytes": len(raw),
                     }
                 )
-        assert len(processes) == 7 and all(process.returncode == 0 for process in processes)
+        assert len(processes) == (7 if provider == "azure_foundry" else 5) and all(
+            process.returncode == 0 for process in processes
+        )
         assert len({process.pid for process in processes}) == len(processes)
         return {
             "passed": True,
             "linux": True,
-            "native_children": len(processes),
+            "native_children": len(processes) if provider == "azure_foundry" else 0,
+            "translated_children": len(processes) if provider != "azure_foundry" else 0,
+            "provider": provider,
             "child_exit_codes": [process.returncode for process in processes],
             "no_inherited_secret": True,
             "closed_unrelated_fds": True,
@@ -178,5 +246,15 @@ async def verify() -> dict[str, object]:  # noqa: PLR0915 -- complete owned life
         asyncio.create_subprocess_exec = original_spawn
 
 
+async def verify_all():
+    receipts = [
+        await verify(provider) for provider in ("azure_foundry", "azure_anthropic", "azure_mai")
+    ]
+    native = receipts[0]
+    native["translated_children"] = sum(item["translated_children"] for item in receipts)
+    native["translated_receipts"] = receipts[1:]
+    return native
+
+
 if __name__ == "__main__":
-    print(json.dumps(asyncio.run(verify()), sort_keys=True))
+    print(json.dumps(asyncio.run(verify_all()), sort_keys=True))

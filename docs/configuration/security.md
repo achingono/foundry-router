@@ -139,3 +139,15 @@ Google stateless compatible text may omit only the exact bounded opaque thought-
 wrapper after validating its shape/encoding. Signature bytes never enter public output or
 logs, are never persisted/replayed, and grant no tools/history/continuation capability. Other
 provider state, unknown wrapper fields and malformed/oversize signatures still fail closed.
+
+
+## Prepared Azure response context
+
+Default-off enlarged intake retains large input in the owned private worker spool. Prepared
+Anthropic and MAI response processing consumes immutable typed context bound to the input
+and policy digests, logical model, operation and selected backend/provider. Metadata keeps
+its existing shape limits and a 64 KiB actual compact UTF-8 ceiling; the complete child
+control/reply limit is 128 KiB and policy limit remains 32 KiB. Context contains no prompt,
+credential or endpoint. Fresh adapter budget instances cannot mutate ordinary singleton
+adapters or shared settings. MAI output retains isolated PNG inspection and its ASGI owner.
+See [intake operations](../operations/azure-intake.md).

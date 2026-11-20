@@ -401,6 +401,21 @@ Native Azure oversized intake is **Implemented, default off; production enableme
 Single ASGI capture/ordinary replay, all-candidate native classification, immutable checked
 estimates, selected-only encoding, per-HTTP retry quota/uncertainty settlement, unchanged
 reservation deadlines and actual downstream spool ownership are implemented in the owning
-intake/API/routing/forwarding/backend boundaries. Translated-provider enlargement and full
-runtime/ACA/capacity/provider enablement remain open. See [integration evidence](../plans/azure-large-intake-20261120/native-route-integration-evidence.md) and
+intake/API/routing/forwarding/backend boundaries. The later translated increment is documented below; full
+runtime/ACA/capacity/provider enablement remains open. See [integration evidence](../plans/azure-large-intake-20261120/native-route-integration-evidence.md) and
 [operations](../operations/azure-intake.md).
+
+
+Prepared Azure translated intake is **Implemented, default off; independent review approved**.
+Anthropic/MAI request-scoped text budgets preserve ordinary adapter defaults and feature gates.
+Typed shared metadata binds to preparation and selected attempts; Anthropic output limits/usage
+and MAI isolated PNG inspection, delivery ownership and image liability remain enforced. The
+complete worker envelope is bounded at 128 KiB with an unchanged 32 KiB policy limit. No
+provider acceptance or production enablement is established; full runtime capacity/ACA gates
+remain open. See [translated evidence](../plans/azure-large-intake-20261120/translated-integration-evidence.md).
+
+
+Prepared translated settlement retains each ambiguous 5xx upload estimate and treats failed
+upstream closure as a terminal owned-cleanup outcome. One exact pending close task retains
+capacity until completion; cancellation preserves actual/fallback financial facts. **Implemented,
+default off; independent re-review approved.** See [remediation evidence](../plans/azure-large-intake-20261120/translated-integration-remediation-evidence.md).

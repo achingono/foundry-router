@@ -230,7 +230,7 @@ It also validates two request-intake and reservation-lifecycle bounds introduced
 - `FOUNDRY_MAX_REQUEST_BODY_BYTES` (default 2,097,152 bytes / 2 MiB): maximum accepted request body size, enforced before JSON parsing for `/openai/v1/responses` and `/openai/v1/embeddings`. Responses text/tool cost estimation uses this validated intake bound (at least the legacy 2,000,000-character bound), preserving depth checks. Compact UTF-8 feature serialization has a bounded normalization allowance and charges all serialized bytes. Embeddings and media-output profiles retain their existing estimation limits.
 - `FOUNDRY_RESERVATION_MAX_AGE_SECONDS` (default 900 seconds): maximum reservation age before conservative settlement. Valid retained settlement intent wins; otherwise the full reserved estimate is charged, including legacy/pre-egress rows. Confirmed explicit releases charge zero.
 
-Native Azure intake route integration is **Implemented, default off; production enablement
+Azure intake route integration is **Implemented, default off; production enablement
 is Planned**. `FOUNDRY_AZURE_INTAKE_ENABLED` defaults to `false`. Optional
 `FOUNDRY_AZURE_MAX_REQUEST_BODY_BYTES` (1,024–1,073,741,824 bytes) and
 `FOUNDRY_AZURE_INTAKE_TIMEOUT_SECONDS` (0.1–120 seconds) inherit ordinary limits.
@@ -244,8 +244,11 @@ bounds selected-backend encoding inside the unchanged reservation deadline.
 scratch capacity and must hold the configured input/output pair. Enabled startup
 requires Linux, enough free private scratch, and a bounded worker self-test. Failed
 prerequisites preserve health/admin and make readiness false and authenticated
-inference unavailable. Only all-candidate native `azure_foundry` pools support the
-prepared oversized route; ordinary requests replay the captured spool through the
+inference unavailable. Only all-candidate Azure pools (`azure_foundry`, `azure_anthropic`, `azure_mai`)
+support prepared oversized intake under each provider's existing feature/operation rules.
+Anthropic and MAI use immutable request-scoped text budgets bounded by the configured
+wire allowance. Ordinary adapter limits and output validators remain effective. Ordinary
+requests replay the captured spool through the
 existing provider flow. See [operations](../operations/azure-intake.md) and
 [integration evidence](../plans/azure-large-intake-20261120/native-route-integration-evidence.md).
 

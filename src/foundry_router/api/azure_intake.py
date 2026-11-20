@@ -23,6 +23,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from structlog import get_logger
 
 from foundry_router.api.adapters.google_schema import load_bounded_json
+from foundry_router.api.azure_intake_context import (
+    PreparedAzureResponseContext,
+    PreparedAzureResponsePolicy,
+)
 from foundry_router.credit import RequestEstimate
 
 logger = get_logger(__name__)
@@ -34,8 +38,8 @@ _SOURCE_ROOT = str(Path(__file__).resolve().parents[2])
 MIB = 1024 * 1024
 SMALL_INPUT_BYTES = 2 * MIB
 IO_CHUNK_BYTES = 64 * 1024
-METADATA_BYTES = 64 * 1024
-POLICY_BYTES = METADATA_BYTES // 2
+METADATA_BYTES = 128 * 1024
+POLICY_BYTES = 32 * 1024
 AZURE_PROVIDERS = frozenset({"azure_foundry", "azure_anthropic", "azure_mai"})
 _STATE_KEY = "_foundry_azure_intake_delivery"
 _T = TypeVar("_T")
@@ -224,6 +228,7 @@ class PreparedAzureIntake(_FrozenModel):
     accepted_backends: tuple[str, ...]
     max_encoded_bytes: int = Field(gt=0)
     estimate: PreparedEstimate
+    response_context: PreparedAzureResponseContext | None = None
 
 
 class PreparedAzureAttempt(_FrozenModel):
@@ -234,6 +239,7 @@ class PreparedAzureAttempt(_FrozenModel):
     deployment: str
     output_bytes: int = Field(gt=0)
     output_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    response_context_digest: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 class _Rejection(_FrozenModel):
@@ -494,6 +500,32 @@ class AzureIntakeLease:
             )
         ):
             raise AzureIntakeError(503, "router_intake_unavailable")
+        expected_policies = tuple(
+            PreparedAzureResponsePolicy.model_validate(
+                {
+                    "backend_id": name,
+                    "provider": document.backends[name].provider,
+                    "kind": "one_png"
+                    if document.backends[name].provider == "azure_mai"
+                    else "text",
+                }
+            )
+            for name in value.accepted_backends
+            if document.backends[name].provider in {"azure_anthropic", "azure_mai"}
+        )
+        context = value.response_context
+        if expected_policies:
+            if (
+                context is None
+                or context.policy_digest != policy.digest
+                or context.input_digest != value.input_digest
+                or context.model != value.model
+                or context.operation != operation
+                or context.policies != expected_policies
+            ):
+                raise AzureIntakeError(503, "router_intake_unavailable")
+        elif context is not None:
+            raise AzureIntakeError(503, "router_intake_unavailable")
         price = model.price
         try:
             if all(document.backends[name].provider == "azure_mai" for name in value.backends):
@@ -685,6 +717,8 @@ class AzureIntakeLease:
             or attempt.provider != backend.provider
             or attempt.deployment != backend.deployment
             or attempt.output_bytes > self.resources.limits.max_output_bytes
+            or attempt.response_context_digest
+            != (prepared.response_context.digest if prepared.response_context is not None else None)
         ):
             raise AzureIntakeError(503, "router_intake_unavailable")
         try:
@@ -885,7 +919,7 @@ class AzureIntakeRuntime:
         try:
             if sys.platform != "linux":
                 raise ValueError("Linux resource controls required")  # noqa: TRY301 -- safe unavailable startup
-            policy = AzureIntakePolicy.from_settings(settings, native_only=True)
+            policy = AzureIntakePolicy.from_settings(settings, native_only=False)
             root = await asyncio.to_thread(
                 lambda: Path(tempfile.mkdtemp(prefix="azure-intake-runtime-"))
             )
@@ -927,7 +961,7 @@ class AzureIntakeRuntime:
                 self.ready
                 and self.policy is not None
                 and self.policy.digest
-                == AzureIntakePolicy.from_settings(settings, native_only=True).digest
+                == AzureIntakePolicy.from_settings(settings, native_only=False).digest
             )
         except ValueError:
             return False
@@ -1011,12 +1045,11 @@ class AzureIntakeRequest:
         if value is None:
             return
         if (
-            not self.policy.document.native_only
+            self.policy.document.native_only
             or self.policy.digest
-            != AzureIntakePolicy.from_settings(settings, native_only=True).digest
+            != AzureIntakePolicy.from_settings(settings, native_only=False).digest
             or value.model != model
             or value.operation != operation
-            or value.accepted_backends != value.backends
         ):
             raise AzureIntakeError(503, "router_intake_unavailable")
         self.lease._validate_prepared(value, self.policy, operation)
@@ -1101,9 +1134,29 @@ class AzureIntakeRequest:
     def prior_uncertain_cost(self) -> float:
         return self._unknown_attempts * self.estimate.estimated_cost_usd
 
+    def response_context(self, backend: str) -> PreparedAzureResponseContext:
+        value = self.prepared
+        attempt = self.lease.attempt
+        if (
+            value is None
+            or value.response_context is None
+            or attempt is None
+            or attempt.backend_id != backend
+            or attempt.policy_digest != value.policy_digest
+            or attempt.input_digest != value.input_digest
+            or attempt.response_context_digest != value.response_context.digest
+        ):
+            raise AzureIntakeError(503, "router_intake_unavailable")
+        value.response_context.for_backend(backend, attempt.provider)
+        return value.response_context
+
     def content(self, backend: str) -> AzureSpoolContent:
         attempt = self.lease.attempt
-        if attempt is None or attempt.backend_id != backend or attempt.provider != "azure_foundry":
+        if (
+            attempt is None
+            or attempt.backend_id != backend
+            or attempt.provider not in AZURE_PROVIDERS
+        ):
             raise AzureIntakeError(503, "router_intake_unavailable")
         return AzureSpoolContent(self.lease, attempt)
 

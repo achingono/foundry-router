@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import sys
 import time
 from contextlib import suppress
 from dataclasses import dataclass, replace
@@ -108,10 +109,17 @@ def _prepared_result(
     is_success = 200 <= result.response.status_code < 300
     if is_success:
         assert intake.prepared is not None
-        actual = estimate_response_usage_cost(
-            result.response,
-            intake.prepared.model,
-            {intake.prepared.model: intake.policy.document.models[intake.prepared.model].price},
+        actual = (
+            None
+            if (
+                intake.backend is not None
+                and intake.policy.document.backends[intake.backend].provider == "azure_mai"
+            )
+            else estimate_response_usage_cost(
+                result.response,
+                intake.prepared.model,
+                {intake.prepared.model: intake.policy.document.models[intake.prepared.model].price},
+            )
         )
         usage = extract_response_usage_tokens(result.response)
         intake.succeeded(
@@ -135,7 +143,7 @@ def _prepared_result(
             force_charge=True,
             confirmed_pre_dispatch=False,
             settlement_cost_usd=intake.uncertain_cost,
-            settlement_input_tokens=intake.estimate.input_tokens,
+            settlement_input_tokens=intake.settlement_input_tokens,
         )
     return replace(result, confirmed_pre_dispatch=not intake.possible_dispatch)
 
@@ -550,6 +558,275 @@ async def stream_response(
         )
 
 
+class _PreparedUpstreamCloseError(Exception):
+    """Failed close is terminal delivery cleanup, never a new upload trigger."""
+
+
+class _PreparedTranslatedUpstreamOwner:
+    """Retain one exact close task until both stream and context closure are proved."""
+
+    def __init__(self, context: Any) -> None:
+        self.context = context
+        self.response: Any = None
+        self.entered = False
+        self.stream_closed = False
+        self.context_closed = False
+        self.closed = False
+        self._task: asyncio.Task[None] | None = None
+
+    async def _close(self) -> None:
+        if self.response is not None and not self.stream_closed:
+            # HTTPX marks Response.is_closed before awaiting its stream. A failed
+            # Response.aclose can then become a no-op, so retry the actual stream.
+            await self.response.stream.aclose()
+            self.stream_closed = True
+        if self.entered and not self.context_closed:
+            await self.context.__aexit__(None, None, None)
+            self.context_closed = True
+        self.closed = True
+
+    @staticmethod
+    def _observe(task: asyncio.Task[None]) -> None:
+        if not task.cancelled():
+            task.exception()
+
+    async def _join(self) -> None:
+        assert self._task is not None
+        await asyncio.shield(self._task)
+
+    async def close(self) -> None:
+        if self.closed:
+            return
+        if self._task is None or self._task.done():
+            self._task = asyncio.create_task(self._close())
+            self._task.add_done_callback(self._observe)
+        # Timed-out joins do not cancel or replace the producer close task. The
+        # intake lease keeps its capacity and callback until that task finishes.
+        await protected_cleanup([self._join], timeout_seconds=DEFAULT_CLEANUP_TIMEOUT_SECONDS)
+
+
+async def _forward_prepared_translated(
+    *,
+    settings: Any,
+    backend_id: str,
+    operation: str,
+    headers: dict[str, str],
+    backend_client: Any,
+    azure_intake: AzureIntakeRequest,
+    set_backend_active: Any,
+    set_backend_cooldown: Any,
+    sleep: Any,
+    api_error: Any,
+    deadline: float,
+    output_lease: OutputInspectionLease | None,
+) -> BackendRequestResult:
+    context = azure_intake.response_context(backend_id)
+    provider = settings.backends[backend_id].provider
+    adapter = get_adapter(provider)
+    assert azure_intake.prepared is not None
+    model = azure_intake.prepared.model
+    for attempt in range(1, max(1, settings.retry_attempts) + 1):
+        if attempt > 1 and azure_intake.quota is not None:  # noqa: SIM102 -- admission precedes dispatch
+            if not await azure_intake.quota.retry(deadline):
+                return _prepared_result(
+                    azure_intake,
+                    BackendRequestResult(
+                        response=api_error(
+                            429, "Retry quota capacity is unavailable", "rate_limit_exhausted"
+                        ),
+                        retryable_failure=False,
+                    ),
+                )
+        retry_after_header = None
+        upstream_context = backend_client.stream_backend(
+            backend_id,
+            operation,
+            headers=headers,
+            azure_intake=azure_intake,
+        )
+        owner = _PreparedTranslatedUpstreamOwner(upstream_context)
+        close_upstream = owner.close
+        azure_intake.lease.delivery_cleanup = close_upstream
+        try:
+            try:
+                async with asyncio.timeout_at(deadline):
+                    upstream = await upstream_context.__aenter__()
+                    owner.response = upstream
+                    owner.entered = True
+                    outcome = await _read_google_non_streaming_body(
+                        upstream,
+                        limit_bytes=MAX_GOOGLE_RESPONSE_BYTES,
+                        error_limit_bytes=MAX_UPSTREAM_ERROR_BYTES,
+                    )
+                    if outcome["read_failed"]:
+                        raise httpx.ReadError("Unable to read prepared translated response")
+                    if outcome["breached"]:
+                        return _prepared_result(
+                            azure_intake,
+                            BackendRequestResult(
+                                response=api_error(
+                                    502, "Backend response exceeded size limits", "upstream_error"
+                                ),
+                                retryable_failure=False,
+                            ),
+                        )
+                    if HTTP_OK <= upstream.status_code < HTTP_SUCCESS_LIMIT:
+                        # Retain successful-upload liability before context exit or any later await.
+                        azure_intake.succeeded(
+                            azure_intake.estimate.estimated_cost_usd,
+                            azure_intake.estimate.input_tokens,
+                        )
+                        try:
+                            payload = load_bounded_json(
+                                outcome["body"].decode(), max_bytes=MAX_GOOGLE_RESPONSE_BYTES
+                            )
+                            input_tokens, output_tokens = adapter.extract_usage(operation, payload)
+                            if input_tokens is not None and output_tokens is not None:
+                                price = azure_intake.policy.document.models[model].price
+                                assert price is not None
+                                azure_intake.succeeded(
+                                    (
+                                        input_tokens * price.input_per_million
+                                        + output_tokens * price.output_per_million
+                                    )
+                                    / 1_000_000,
+                                    input_tokens,
+                                )
+                            if provider == "azure_mai":
+                                if output_lease is None:
+                                    raise ValueError("Prepared MAI inspection lease required")  # noqa: TRY301 -- bounded local rejection
+                                output_lease.bind_delivery_deadline(deadline)
+                                translated = await translate_mai_image_output(
+                                    payload,
+                                    prepared_context=context,
+                                    backend_id=backend_id,
+                                    logical_model=model,
+                                    lease=output_lease,
+                                    deadline=deadline,
+                                )
+                            else:
+                                context.for_backend(backend_id, provider)
+                                translated = adapter.translate_success(
+                                    operation,
+                                    payload,
+                                    logical_model=model,
+                                    metadata=context.metadata_dict(),
+                                )
+                        except (ValueError, UnicodeDecodeError, OSError):
+                            return _prepared_result(
+                                azure_intake,
+                                BackendRequestResult(
+                                    response=api_error(
+                                        502,
+                                        "Backend response could not be completed",
+                                        "upstream_error",
+                                    ),
+                                    retryable_failure=False,
+                                ),
+                            )
+                        result = _prepared_result(
+                            azure_intake,
+                            BackendRequestResult(
+                                response=Response(
+                                    content=json.dumps(translated.body).encode(),
+                                    status_code=200,
+                                    media_type="application/json",
+                                ),
+                                retryable_failure=False,
+                            ),
+                        )
+                        await set_backend_active(backend_id)
+                        return result
+                    if upstream.status_code >= 500:
+                        # A complete 5xx reply does not prove that generation was
+                        # unbilled; each uploaded attempt retains its estimate.
+                        azure_intake.uncertain()
+                    else:
+                        azure_intake.completed()
+                    status = upstream.status_code
+                    retry_after_header = upstream.headers.get("retry-after")
+            finally:
+                body_cancelled = isinstance(sys.exception(), asyncio.CancelledError)
+                try:
+                    await close_upstream()
+                except (Exception, asyncio.CancelledError) as close_error:
+                    azure_intake.lease.resources.uncertain.add(azure_intake.lease)
+                    _logger.warning(
+                        "azure_prepared_upstream_close_unconfirmed",
+                        error_type=type(close_error).__name__,
+                    )
+                    caller = asyncio.current_task()
+                    caller_cancelled = caller is not None and caller.cancelling() > 0
+                    if (
+                        body_cancelled
+                        or caller_cancelled
+                        or isinstance(close_error, asyncio.CancelledError)
+                    ):
+                        raise asyncio.CancelledError() from close_error
+                    raise _PreparedUpstreamCloseError() from close_error
+                else:
+                    if azure_intake.lease.delivery_cleanup is close_upstream:
+                        azure_intake.lease.delivery_cleanup = None
+        except _PreparedUpstreamCloseError:
+            return _prepared_result(
+                azure_intake,
+                BackendRequestResult(
+                    response=api_error(
+                        502, "Backend response cleanup could not be confirmed", "upstream_error"
+                    ),
+                    retryable_failure=False,
+                ),
+            )
+        except (httpx.TransportError, TimeoutError):
+            azure_intake.uncertain()
+            status = 502
+        except asyncio.CancelledError:
+            azure_intake.uncertain()
+            raise
+        if not is_retryable_status(status):
+            error = adapter.translate_error(status, None)
+            return _prepared_result(
+                azure_intake,
+                BackendRequestResult(
+                    response=api_error(error.status_code, error.message, error.code),
+                    retryable_failure=False,
+                ),
+            )
+        retry_after_seconds = parse_retry_after(
+            retry_after_header, settings.retry_max_delay_seconds
+        )
+        cooldown_seconds = (
+            settings.retry_max_delay_seconds if retry_after_seconds is None else retry_after_seconds
+        )
+        if status == 429:
+            await _set_quota_group_cooldown(
+                settings,
+                backend_id,
+                set_backend_cooldown=set_backend_cooldown,
+                cooldown_seconds=cooldown_seconds,
+            )
+        else:
+            await set_backend_cooldown(
+                backend_id,
+                state=BackendHealthState.ERROR_COOLDOWN,
+                cooldown_seconds=cooldown_seconds,
+            )
+        if attempt < max(1, settings.retry_attempts):
+            delay = _backend_retry_delay_seconds(
+                settings, backend_id, attempt_number=attempt, retry_after_header=retry_after_header
+            )
+            if delay > 0:
+                await sleep(delay)
+    error = adapter.translate_error(status, None)
+    return _prepared_result(
+        azure_intake,
+        BackendRequestResult(
+            response=api_error(error.status_code, error.message, error.code),
+            retryable_failure=True,
+        ),
+    )
+
+
 async def forward_non_streaming_with_retries(
     *,
     settings: Any,
@@ -628,6 +905,25 @@ async def forward_non_streaming_with_retries(
                 response=api_error(502, "Unable to prepare the backend request", "upstream_error"),
                 retryable_failure=False,
             ),
+        )
+    if azure_intake is not None and _provider_of(settings, backend_id) in {
+        "azure_anthropic",
+        "azure_mai",
+    }:
+        return await _forward_prepared_translated(
+            settings=settings,
+            backend_id=backend_id,
+            operation=operation,
+            headers=headers,
+            backend_client=backend_client,
+            azure_intake=azure_intake,
+            set_backend_active=set_backend_active,
+            set_backend_cooldown=set_backend_cooldown,
+            sleep=sleep,
+            api_error=api_error,
+            output_lease=output_lease,
+            deadline=reservation_deadline_monotonic
+            or time.monotonic() + settings.reservation_max_age_seconds,
         )
     if azure_intake is None and _uses_translated_forwarding(settings, backend_id):
         assert body is not None and upstream_body is not None

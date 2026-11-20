@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     )
 
 _IO_BYTES = 65536
-_METADATA_BYTES = 65536
+_METADATA_BYTES = 128 * 1024
 
 
 def _limits(arguments: list[str]) -> tuple[Path, Path, float]:
@@ -102,9 +102,19 @@ def _invalid(control: _WorkerControl, status: int, code: str) -> NoReturn:
     raise AzureIntakeError(status, code)
 
 
+def _adapter(provider: str, control: _WorkerControl) -> Any:
+    from foundry_router.api.adapters import get_adapter  # noqa: PLC0415 -- limits first
+
+    budget = (
+        control.policy.limits.max_input_bytes
+        if provider in {"azure_anthropic", "azure_mai"}
+        else None
+    )
+    return get_adapter(provider, azure_request_text_budget=budget)
+
+
 def _encoded_upper_bound(body: dict[str, Any], control: _WorkerControl, accepted: list[str]) -> int:
     """Count the mature wire dialect; native model replacement has an exact size delta."""
-    from foundry_router.api.adapters import get_adapter  # noqa: PLC0415 -- limits first
     from foundry_router.api.azure_intake import AzureIntakeError  # noqa: PLC0415
 
     native_size: int | None = None
@@ -120,7 +130,7 @@ def _encoded_upper_bound(body: dict[str, Any], control: _WorkerControl, accepted
                     json.dumps(body["model"]).encode()
                 )
         else:
-            upstream = get_adapter(backend.provider).build_upstream_body(
+            upstream = _adapter(backend.provider, control).build_upstream_body(
                 control.operation, body, deployment=backend.deployment, default_output_tokens=4096
             )
             size = len(json.dumps(upstream, allow_nan=False).encode())
@@ -132,7 +142,6 @@ def _encoded_upper_bound(body: dict[str, Any], control: _WorkerControl, accepted
 
 
 def _prepare(raw: bytearray, control: _WorkerControl) -> tuple[dict[str, Any], PreparedAzureIntake]:
-    from foundry_router.api.adapters import get_adapter  # noqa: PLC0415 -- limits first
     from foundry_router.api.adapters.google_schema import load_bounded_json  # noqa: PLC0415
     from foundry_router.api.azure_intake import (  # noqa: PLC0415 -- limits first
         AZURE_PROVIDERS,
@@ -188,15 +197,14 @@ def _prepare(raw: bytearray, control: _WorkerControl) -> tuple[dict[str, Any], P
     body = {**body, "model": canonical}
     accepted = []
     for name, backend in zip(pool.backends, backends, strict=True):
-        rejection = get_adapter(backend.provider).check_request(
+        rejection = _adapter(backend.provider, control).check_request(
             control.operation, body, deadline_monotonic=control.deadline_monotonic
         )
         if rejection is None:
             accepted.append(name)
-        elif control.input_bytes > control.policy.ordinary_bytes:
-            _invalid(control, 422, "unsupported_input")
+
     if not accepted:
-        raise AzureIntakeError(422, "unsupported_input")
+        _invalid(control, 422, "unsupported_input")
     if pool.price is None:
         raise AzureIntakeError(503, "router_intake_unavailable")
     # This is a private, explicit request envelope; no Settings instance is mutated.
@@ -227,6 +235,36 @@ def _prepare(raw: bytearray, control: _WorkerControl) -> tuple[dict[str, Any], P
     if estimate is None:
         raise AzureIntakeError(503, "router_intake_unavailable")
     _deadline(control.deadline_monotonic)
+    from foundry_router.api.azure_intake_context import (  # noqa: PLC0415 -- limits first
+        PreparedAzureResponseContext,
+        PreparedAzureResponsePolicy,
+    )
+
+    policies = tuple(
+        PreparedAzureResponsePolicy.model_validate(
+            {
+                "backend_id": name,
+                "provider": control.policy.backends[name].provider,
+                "kind": "one_png"
+                if control.policy.backends[name].provider == "azure_mai"
+                else "text",
+            }
+        )
+        for name in accepted
+        if control.policy.backends[name].provider in {"azure_anthropic", "azure_mai"}
+    )
+    context = (
+        PreparedAzureResponseContext(
+            policy_digest=control.policy_digest,
+            input_digest=control.input_digest,
+            model=canonical,
+            operation="responses",
+            metadata=tuple((body.get("metadata") or {}).items()),
+            policies=policies,
+        )
+        if policies
+        else None
+    )
     return body, PreparedAzureIntake(
         policy_digest=control.policy_digest,
         input_digest=control.input_digest,
@@ -238,6 +276,7 @@ def _prepare(raw: bytearray, control: _WorkerControl) -> tuple[dict[str, Any], P
         backends=pool.backends,
         accepted_backends=tuple(accepted),
         max_encoded_bytes=_encoded_upper_bound(body, control, accepted),
+        response_context=context,
         estimate=PreparedEstimate(
             input_tokens=estimate.input_tokens,
             output_tokens=estimate.output_tokens,
@@ -247,7 +286,6 @@ def _prepare(raw: bytearray, control: _WorkerControl) -> tuple[dict[str, Any], P
 
 
 def run(control: _WorkerControl, source: Path, output: Path) -> _WorkerReply:
-    from foundry_router.api.adapters import get_adapter  # noqa: PLC0415 -- limits first
     from foundry_router.api.azure_intake import (  # noqa: PLC0415 -- limits first
         AzureIntakeError,
         PreparedAzureAttempt,
@@ -280,7 +318,7 @@ def run(control: _WorkerControl, source: Path, output: Path) -> _WorkerReply:
         if control.prepared != prepared or control.backend_id not in prepared.accepted_backends:
             raise ValueError("Selected attempt binding mismatch")  # noqa: TRY301 -- bounded rejection
         backend = control.policy.backends[control.backend_id]
-        upstream = get_adapter(backend.provider).build_upstream_body(
+        upstream = _adapter(backend.provider, control).build_upstream_body(
             control.operation, body, deployment=backend.deployment, default_output_tokens=4096
         )
         # HTTPX 0.27 uses stdlib JSON defaults (ASCII escapes and spaces).
@@ -309,6 +347,9 @@ def run(control: _WorkerControl, source: Path, output: Path) -> _WorkerReply:
                 deployment=backend.deployment,
                 output_bytes=len(encoded),
                 output_digest=hashlib.sha256(encoded).hexdigest(),
+                response_context_digest=prepared.response_context.digest
+                if prepared.response_context
+                else None,
             )
         )
     except AzureIntakeError as exc:

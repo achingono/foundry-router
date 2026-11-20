@@ -148,7 +148,7 @@ def build_router(
         transferred = False
         try:
             if context.prepared is not None:
-                result = await prepared_native_response(request, settings, context)
+                result = await prepared_azure_response(request, settings, context)
             else:
                 assert context.body is not None
                 handler = ordinary_responses if operation == "responses" else ordinary_embeddings
@@ -162,12 +162,29 @@ def build_router(
             if not transferred:
                 await context.lease.close()
 
-    async def prepared_native_response(
+    async def prepared_azure_response(
         request: Request, settings: Any, context: AzureIntakeRequest
     ) -> Response:
         value = context.prepared
         assert value is not None
         headers = forward_headers(request)
+        output_lease = None
+        output_transferred = False
+        if any(settings.backends[name].provider == "azure_mai" for name in value.accepted_backends):
+            if sys.platform != "linux":
+                return api_error(503, "Generated output requires Linux", "upstream_error")
+            try:
+                output_lease = OutputInspectionLease(slots=1, allow_c2pa=True)
+            except ValueError:
+                return api_error(503, "Generated output inspection is busy", "upstream_error")
+            try:
+                output_ready = await output_lease.ready(deadline=context.intake_deadline)
+            except BaseException:
+                output_lease.close()
+                raise
+            if not output_ready:
+                output_lease.close()
+                return api_error(503, "Generated output inspector is unavailable", "upstream_error")
         quota = (
             AzureIntakeQuotaStore(rate_limit_store, context, settings)
             if rate_limit_store is not None
@@ -203,32 +220,50 @@ def build_router(
                     metrics_store=metrics_store,
                     rate_limit_store=quota,
                 )
-            return await forward_non_streaming_with_retries(**options, operation=value.operation)
+            return await forward_non_streaming_with_retries(
+                **options,
+                operation=value.operation,
+                output_lease=output_lease,
+            )
 
-        return await execute_with_single_failover(
-            settings,
-            value.model,
-            operation=value.operation,
-            body=None,
-            request_id=request.state.request_key,
-            execute_backend=execute,
-            health_store=health_store,
-            credit_store=credit_store,
-            rate_limit_store=quota,
-            metrics_store=metrics_store,
-            logger=logger,
-            api_error=api_error,
-            finalize_non_streaming_credit=partial(
-                finalize_non_streaming_credit,
+        try:
+            result = await execute_with_single_failover(
+                settings,
+                value.model,
+                operation=value.operation,
+                body=None,
+                request_id=request.state.request_key,
+                execute_backend=execute,
+                health_store=health_store,
                 credit_store=credit_store,
                 rate_limit_store=quota,
-            ),
-            requested_model=value.requested_model,
-            is_alias=value.requested_model != value.model,
-            intake_deadline_monotonic=context.intake_deadline,
-            exclusion_store=exclusion_store,
-            azure_intake=context,
-        )
+                metrics_store=metrics_store,
+                logger=logger,
+                api_error=api_error,
+                finalize_non_streaming_credit=partial(
+                    finalize_non_streaming_credit,
+                    credit_store=credit_store,
+                    rate_limit_store=quota,
+                ),
+                requested_model=value.requested_model,
+                is_alias=value.requested_model != value.model,
+                intake_deadline_monotonic=context.intake_deadline,
+                exclusion_store=exclusion_store,
+                azure_intake=context,
+            )
+
+            owner = delivery_owner(request.state)
+            if output_lease is not None and result.status_code == 200 and owner is not None:
+                if output_lease.delivery_deadline is None:
+                    return api_error(
+                        502, "Generated output delivery is unavailable", "upstream_error"
+                    )
+                owner.transfer(output_lease, output_lease.delivery_deadline)
+                output_transferred = True
+            return result
+        finally:
+            if output_lease is not None and not output_transferred:
+                output_lease.close()
 
     @router.post(
         "/openai/v1/responses", tags=["OpenAI"], dependencies=[Depends(verify_client_auth)]

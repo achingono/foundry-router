@@ -73,7 +73,7 @@ async def harness(tmp_path, monkeypatch, config=None, handler=None):
     scratch = tmp_path / "scratch"
     scratch.mkdir(mode=0o700)
     runtime = AzureIntakeRuntime(config)
-    runtime.policy = AzureIntakePolicy.from_settings(config, native_only=True)
+    runtime.policy = AzureIntakePolicy.from_settings(config, native_only=False)
     runtime.resources = AzureIntakeResources(scratch, runtime.policy.document.limits)
     runtime._available = True
     controls = []
