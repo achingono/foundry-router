@@ -1,6 +1,6 @@
 # Deployment progress, November 20
 
-The user selected finishing the production router and deferring the experimental watchdog. **G1 isolated Table acceptance is complete to its independently reviewed trusted-maintenance scope.** Production remains memory/min1/max1 on the original immutable image and original provider roster. Production Table migration, large-request integration/deployment and bounded autoscaling remain outstanding.
+The user selected finishing the production router and deferring the experimental watchdog. **G1 isolated Table acceptance is complete to its independently reviewed trusted-maintenance scope.** Production is now fenced for the approved Table migration, still memory/min1/max1 on the original immutable image and original provider roster. Table initialization, large-request integration/deployment and bounded autoscaling remain outstanding.
 
 ## G1: accepted
 
@@ -20,6 +20,10 @@ Private records are in the persistent acceptance directories `20261120-core-g1-f
 
 Two unused, version- and content-verified model/pricing secrets are now prepared; production does not reference them. The complete migration/test packet must be prepared before fencing production. It must prove fresh canonical conservative four-group seeds, absence of all memory workers before Table initialization, preservation of all original providers, bounded single-candidate tests, original-reference restoration and restart persistence. Never reactivate stale memory, delete/reseed Table rows or infer balances from old configuration.
 
+The four-case batch helper passed104focused tests and the full3,993-test suite with90.45%runtime coverage. Independent review accepted its fixed two-session Linux transport/closure evidence. The separate socket-drain producer passed its minimal Linux listener calibration: an observed socket-free interval succeeded; a held inbound connection refused. Those results establish fixture semantics, not live production drain or inference.
+
+The complete temporary operator recipe passed independent review after38tests/94%coverage, including a mocked full migration, real local PTY checks and corrected Table rollover/restart observation. The exact packet `75a73a0636f46092657fca213a24f256b45c936dad608d83a4c11e17fcf58242` has a fixed3,600-second window. Its ingress-only fence passed at19:49:57UTC with public403 and unchanged memory worker/configuration. The required five-minute drain precedes fresh financial/whole-table observations. The earlier scan has expired and remains historical evidence only. No seed, Table initialization or G2 paid dispatch has occurred. [Operator evidence](../production-table-cutover-20261120/operator-evidence.md) records the documented host PTY test exception and passing Linux comparison.
+
 ## Large requests: disabled foundation verified, integration pending
 
 All seven native synthetic helper probes passed without provider traffic; see [native evidence](../azure-large-intake-20261120/native-evidence.md). The literal-Unicode large case peaked at5,820,612,608 bytes under actual6GiB enforcement, only192,341,606 bytes below70% of the proposed8GiB target. This is helper evidence, not full-runtime or mixed-traffic capacity. All owned benchmark containers/networks and remote scratch were removed.
@@ -27,6 +31,8 @@ All seven native synthetic helper probes passed without provider traffic; see [n
 Disabled foundation code exists only in worktree `codex/azure-large-intake`. All three Major findings from review/remediation are resolved: request-specific serialization size preserves small-request admission, Unicode expansion fits the configured envelope, and failed replacement encoding revokes stale replay access. Independent review approved the frozen foundation after3,797tests/90.56% owning-source coverage and final Linux semantic checks with seven successful child exits. Linux tests used the pinned amd64 image under emulation; they do not establish native capacity. The modules remain unregistered in production routes.
 
 The [route integration addendum](../azure-large-intake-20261120/route-integration-addendum.md) and its [independent review](../azure-large-intake-20261120/route-integration-addendum-review.md) authorize the next disabled increment after G2 source ownership is released. Ordinary requests replay bounded spool bytes through their existing path; oversized prepared requests initially support native Azure pools only. Translated-provider enlargement, full-runtime/mixed-traffic calibration, the actual ACA no-provider probe and deployment remain open.
+
+The runtime writer cherry-picked the three approved G2 prerequisite commits into the isolated worktree. The native route increment passed4,022tests/90.29%coverage,53focused tests,18Azurite tests and Linux child/Docker checks, and is frozen for independent deep review. It remains disabled by default and has not been deployed. The [translated-request addendum](../azure-large-intake-20261120/translated-integration-addendum.md) is independently approved for the subsequent increment after the native implementation is verified and frozen.
 
 ## Autoscaling: reviewed approach, implementation pending
 
