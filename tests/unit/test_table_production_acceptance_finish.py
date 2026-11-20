@@ -36,6 +36,9 @@ def capsule(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]: 
     data = previous.capsule.__wrapped__(tmp_path, monkeypatch)
     monkeypatch.setattr(f, "c", previous.c)
     monkeypatch.setattr(f, "r", previous.c.r)
+    # Bind this synthetic chain to its wired dependencies, preserving production pins.
+    monkeypatch.setattr(f, "CONTINUE_SHA", f.h.file_hash(Path(f.c.__file__)))
+    monkeypatch.setattr(f, "CONTINUE_TEST_SHA", f.h.file_hash(Path(previous.__file__)))
     approval = previous.prepared(data)
     monkeypatch.setattr(
         f.r,
@@ -541,8 +544,9 @@ def test_exact_approval_cannot_be_weakened(capsule: dict[str, Any], key: str) ->
     assert not (capsule["original"] / f.GUARD).exists()
 
 
+@pytest.mark.parametrize("pin", ["CONTINUE_SHA", "CONTINUE_TEST_SHA"])
 def test_source_ready_and_lock_drift_refuse(
-    capsule: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    capsule: dict[str, Any], monkeypatch: pytest.MonkeyPatch, pin: str
 ) -> None:
     approval = approved(capsule)
     with (
@@ -550,9 +554,21 @@ def test_source_ready_and_lock_drift_refuse(
         pytest.raises(BlockingIOError),
     ):
         f.apply(argparse.Namespace(artifact_dir=capsule["own"], approval=approval))
-    monkeypatch.setattr(f, "CONTINUE_SHA", "unreviewed")
+    monkeypatch.setattr(f, pin, "unreviewed")
     with pytest.raises(f.h.RefusalError, match="Frozen continuation"):
         f.apply(argparse.Namespace(artifact_dir=capsule["own"], approval=approval))
+
+
+@pytest.mark.parametrize("pin", ["CONTINUE_SHA", "CONTINUE_TEST_SHA"])
+def test_frozen_continuation_dependency_drift_refuses_readonly_prepare(
+    capsule: dict[str, Any], monkeypatch: pytest.MonkeyPatch, pin: str
+) -> None:
+    monkeypatch.setattr(f, pin, "unreviewed")
+    with pytest.raises(f.h.RefusalError, match="Frozen continuation source/test drift"):
+        f.prepare(args(capsule))
+    assert not (capsule["own"] / "prepared.json").exists()
+    assert not (capsule["original"] / f.GUARD).exists()
+    assert capsule["test"].mutations == capsule["finish_before"]
 
 
 @pytest.mark.parametrize(

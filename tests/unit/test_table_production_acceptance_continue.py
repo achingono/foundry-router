@@ -41,6 +41,9 @@ def capsule(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]: 
     original_dir, recovery_dir, test = recovery_tests.program.__wrapped__(tmp_path, monkeypatch)
     r = recovery_tests.r
     monkeypatch.setattr(c, "r", r)
+    # Bind this synthetic chain to its wired dependencies, preserving production pins.
+    monkeypatch.setattr(c, "RECOVERY_SHA", c.h.file_hash(Path(r.__file__)))
+    monkeypatch.setattr(c, "RECOVERY_TEST_SHA", c.h.file_hash(Path(recovery_tests.__file__)))
     # Preserve the fields that the old API rejected, then consistently rebind the synthetic prefix.
     test.deployment["properties"]["template"]["scale"].update(
         cooldownPeriod=300, pollingInterval=30
@@ -477,6 +480,18 @@ def test_initial_workers_or_configuration_drift_refuse_without_new_stop(
     with pytest.raises(c.h.RefusalError):
         c.prepare(arguments(capsule))
     assert test.mutations == capsule["before"]
+
+
+@pytest.mark.parametrize("pin", ["RECOVERY_SHA", "RECOVERY_TEST_SHA"])
+def test_frozen_recovery_dependency_drift_refuses_readonly_prepare(
+    capsule: dict[str, Any], monkeypatch: pytest.MonkeyPatch, pin: str
+) -> None:
+    monkeypatch.setattr(c, pin, "unreviewed")
+    with pytest.raises(c.h.RefusalError, match="Frozen recovery dependency drift"):
+        c.prepare(arguments(capsule))
+    assert not (capsule["new"] / "prepared.json").exists()
+    assert not (capsule["original"] / c.GUARD).exists()
+    assert capsule["test"].mutations == capsule["before"]
 
 
 def test_bad_successor_finances_stop_before_first_paid_marker(

@@ -7,6 +7,7 @@ import asyncio
 import copy
 import importlib.util
 import json
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, ClassVar
@@ -813,7 +814,10 @@ def test_successor_preserves_tables_identity_and_all_other_config() -> None:
         h.verify_successor(old, new, new["properties"]["template"]["containers"][0]["image"])
 
 
-def test_pty_snapshot_is_bounded_redacted_and_targeted(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("ending", [b"\r", b"\n", b"\r\n", b"\r\r\n"])
+def test_pty_snapshot_is_bounded_redacted_and_targeted(
+    monkeypatch: pytest.MonkeyPatch, ending: bytes
+) -> None:
     azure = h.Azure("synthetic-subscription", "synthetic-rg", "test")
     writer = {
         "name": "replica",
@@ -834,10 +838,11 @@ def test_pty_snapshot_is_bounded_redacted_and_targeted(monkeypatch: pytest.Monke
             return 0 if self.stopped else None
 
         def terminate(self) -> None:
-            self.stopped = True
+            pytest.fail("Natural snapshot CLI must not be terminated")
 
-        def wait(self, timeout: int) -> int:
-            assert timeout == 3
+        def wait(self, timeout: float) -> int:
+            assert 0 < timeout <= h.TIMEOUT
+            self.stopped = True
             return 0
 
     def popen(arguments: list[str], **_kwargs: Any) -> Process:
@@ -846,10 +851,12 @@ def test_pty_snapshot_is_bounded_redacted_and_targeted(monkeypatch: pytest.Monke
 
     monkeypatch.setattr(h.subprocess, "Popen", popen)
     monkeypatch.setattr(h.select, "select", lambda *_args: ([1], [], []))
-    monkeypatch.setattr(
-        h.os, "read", lambda *_args: b"G1_SNAPSHOT:" + json.dumps(snapshot()).encode() + b"\r\n"
-    )
+    record = b"G1_SNAPSHOT:" + json.dumps(snapshot()).encode()
+    # ACA terminal framing may split CRCRLF across independent read chunks.
+    chunks = [record + ending, b""] if ending != b"\r\r\n" else [record + b"\r", b"\r", b"\n", b""]
+    monkeypatch.setattr(h.os, "read", lambda *_args: chunks.pop(0))
     result = h.local_snapshot(azure, app())
+    assert {key: result[key] for key in snapshot()} == snapshot()
     assert result["generation"] == ["replica", "container", 0]
     assert command[command.index("--subscription") + 1] == "synthetic-subscription"
     assert command[command.index("--revision") + 1] == "old"
@@ -865,9 +872,105 @@ def test_pty_snapshot_is_bounded_redacted_and_targeted(monkeypatch: pytest.Monke
     assert h.zlib.decompress(h.base64.b64decode(encoded)) == h.SNAPSHOT_PROGRAM.encode()
     assert len(exec_command) <= 1800  # Local regression bound, not an Azure platform limit.
     assert "FOUNDRY_ADMIN_API_KEYS_JSON" not in exec_command
-    monkeypatch.setattr(h.os, "read", lambda *_args: b"G1_SNAPSHOT:{}\nG1_SNAPSHOT:{}\n")
+    chunks[:] = [b"G1_SNAPSHOT:{}\n", b"G1_SNAPSHOT:{}\n", b""]
     with pytest.raises(h.RefusalError, match="unique"):
         h.local_snapshot(azure, app())
+
+
+@pytest.mark.parametrize(
+    "mode", ["nonzero", "hang", "hang_kill", "missing", "fragment", "truncated", "duplicate"]
+)
+def test_snapshot_terminal_requires_natural_zero_close(monkeypatch, mode):
+    writer = {
+        "name": "replica",
+        "revision": "old",
+        "properties": {
+            "containers": [
+                {"ready": True, "started": True, "containerId": "container", "restartCount": 0}
+            ]
+        },
+    }
+    azure = SimpleNamespace(subscription="s", resource_group="r", app="a", writers=lambda: [writer])
+    cleanup = []
+    chunks = [b"G1_SNAPSHOT:" + json.dumps(snapshot()).encode() + b"\n", b""]
+    if mode == "missing":
+        chunks[0] = b"private console withheld\n"
+    elif mode == "fragment":
+        chunks[0] = chunks[0].rstrip(b"\n")
+    elif mode == "truncated":
+        chunks[0] = chunks[0][:-2] + b"\r"
+    elif mode == "duplicate":
+        chunks.insert(1, chunks[0].replace(b"\n", b"\r"))
+
+    class Process:
+        code = None
+        killed = False
+
+        def poll(self):
+            return self.code
+
+        def wait(self, timeout):
+            if timeout > 3 and mode in ("hang", "hang_kill"):
+                raise h.subprocess.TimeoutExpired("owned", timeout)
+            if timeout == 3 and mode == "hang_kill" and not self.killed:
+                raise h.subprocess.TimeoutExpired("owned", timeout)
+            self.code = 1 if mode == "nonzero" else 0
+            return self.code
+
+        def terminate(self):
+            cleanup.append("terminate")
+
+        def kill(self):
+            cleanup.append("kill")
+            self.killed = True
+
+    monkeypatch.setattr(h.subprocess, "Popen", lambda *_args, **_kwargs: Process())
+    monkeypatch.setattr(h.select, "select", lambda *_args: ([1], [], []))
+    monkeypatch.setattr(h.os, "read", lambda *_args: chunks.pop(0))
+    with pytest.raises(json.JSONDecodeError if mode == "truncated" else h.RefusalError):
+        h.local_snapshot(azure, app())
+    assert cleanup == (
+        ["terminate", "kill"] if mode == "hang_kill" else ["terminate"] if mode == "hang" else []
+    )
+
+
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+def test_native_snapshot_cli_closes_zero_and_preserves_snapshot_shape(monkeypatch, ending):
+    actual_popen = h.subprocess.Popen
+    processes = []
+    writer = {
+        "name": "replica",
+        "revision": "old",
+        "properties": {
+            "containers": [
+                {"ready": True, "started": True, "containerId": "container", "restartCount": 0}
+            ]
+        },
+    }
+    azure = SimpleNamespace(subscription="s", resource_group="r", app="a", writers=lambda: [writer])
+
+    def popen(_arguments, **kwargs):
+        process = actual_popen(
+            [
+                sys.executable,
+                "-c",
+                (
+                    "import sys,time;sys.stdout.write('G1_SNAPSHOT:'+sys.argv[1]+sys.argv[2]);"
+                    "sys.stdout.flush();time.sleep(0.05)"
+                ),
+                json.dumps(snapshot()),
+                ending,
+            ],
+            **kwargs,
+        )
+        processes.append(process)
+        return process
+
+    monkeypatch.setattr(h.subprocess, "Popen", popen)
+    result = h.local_snapshot(azure, app())
+    assert processes[0].returncode == 0
+    assert {key: result[key] for key in snapshot()} == snapshot()
+    assert result["generation"] == ["replica", "container", 0]
 
 
 @pytest.mark.parametrize("next_case", [0, 1])
