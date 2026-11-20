@@ -1,6 +1,8 @@
-# Current project state — November 20, 2026
+# Initial inspection — November 20, 2026
 
-## Observed live state
+This is the preserved initial inspection. Later deployments and acceptance results are recorded in [current deployment progress](deployment-progress.md).
+
+## State observed at initial inspection
 
 | Boundary | Current observation |
 | --- | --- |
