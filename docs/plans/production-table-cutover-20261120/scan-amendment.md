@@ -69,9 +69,10 @@ the helper never polls or retries a failed scan.
 
 The following source, including its final newline, is the proposed canonical
 `SCAN_PROGRAM`. No endpoint, table name, identity or model value is interpolated into
-the source. Only the ordered public argv below varies with the exact packet.
+the source. Only the ordered public argv below varies with the exact packet. This is a
+verbatim protocol-source record; preserve its bytes rather than reformatting it.
 
-```python
+```text
 import os,signal
 signal.signal(signal.SIGALRM,lambda *_:os._exit(124));signal.alarm(45)
 import asyncio,hashlib,json,sys,time
@@ -254,7 +255,11 @@ After successful collection, invoke the unchanged probe exactly as follows:
 
 ```python
 records = f.remote(
-    azure, packet, path, "scan-exit", "probe",
+    azure,
+    packet,
+    path,
+    "scan-exit",
+    "probe",
     **{
         "target-pid": start["pid"],
         "target-start": start["start"],
