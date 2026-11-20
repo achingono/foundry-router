@@ -764,3 +764,21 @@ unverified token usage from the public response. Its bounded inspection profile
 preserves one `caBX` provenance chunk without parsing or trusting it; all image
 bytes and their digest are preserved. See [configuration](../configuration/index.md)
 and [live compatibility remediation](../plans/foundry-three-models/mai-remediation.md).
+
+## Native Azure oversized intake
+
+**Implemented, default off; production enablement Planned.** Responses and embeddings
+use the existing API limits while `FOUNDRY_AZURE_INTAKE_ENABLED=false`. Enabled intake
+captures network bytes once. Ordinary bodies replay through the existing provider flow;
+oversized bodies use isolated parsing/encoding only when every configured candidate is
+native `azure_foundry` and supports the operation. Unknown, invalid and mixed oversized
+requests retain 413 before reservation/dispatch. A declared-large but actual-small request
+keeps the ordinary intake deadline and existing Content-Length validation. Encoded upstream
+bytes must also fit the configured Azure byte cap, including JSON escaping.
+
+Failed enabled-runtime prerequisites return controlled 503 before credit/backend work and
+make readiness false while liveness/admin remain available. Nonqueued exhausted lanes return
+503. Intake deadline exhaustion returns 408. Selected-backend encoding uses bounded wall time
+inside the unchanged reservation deadline; downstream delivery owns the spool until finalization.
+No prompts, outputs or private paths are exposed by the new intake diagnostics. See
+[operations](../operations/azure-intake.md) for effective limits, liability and remaining release gates.

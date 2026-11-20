@@ -1,4 +1,4 @@
-"""Disabled Azure intake foundation; request leases own actual work and delivery."""
+"""Bounded Azure intake with default-off native route activation."""
 
 from __future__ import annotations
 
@@ -7,22 +7,28 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import stat
 import sys
 import tempfile
 import time
+import uuid
 from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TypeVar
 
+import httpx
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from structlog import get_logger
 
 from foundry_router.api.adapters.google_schema import load_bounded_json
 from foundry_router.credit import RequestEstimate
 
+logger = get_logger(__name__)
+
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Callable
+    from collections.abc import AsyncGenerator, AsyncIterator, Callable
 
 _SOURCE_ROOT = str(Path(__file__).resolve().parents[2])
 MIB = 1024 * 1024
@@ -92,6 +98,8 @@ class _PolicyDocument(_FrozenModel):
     ordinary_bytes: int = Field(ge=1024, le=100_000_000)
     ordinary_timeout_seconds: float = Field(gt=0, le=120)
     timeout_seconds: float = Field(gt=0, le=120)
+    child_wall_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
+    native_only: bool = False
     aliases: dict[str, str]
     models: dict[str, _Model]
     backends: dict[str, _Backend]
@@ -141,7 +149,7 @@ class AzureIntakePolicy:
         return _PolicyDocument.model_validate_json(self.wire)
 
     @classmethod
-    def from_settings(cls, settings: Any) -> AzureIntakePolicy:
+    def from_settings(cls, settings: Any, *, native_only: bool = False) -> AzureIntakePolicy:
         memory = settings.azure_intake_child_address_space_bytes
         if memory is None:
             raise ValueError("An explicitly calibrated child address-space budget is required")
@@ -156,12 +164,24 @@ class AzureIntakePolicy:
                 "max_input_bytes": wire_bound,
                 "max_output_bytes": wire_bound,
                 "child_address_space_bytes": memory,
-                "child_cpu_seconds": max(1, math.ceil(timeout)),
-                "scratch_bytes": 2304 * MIB,
+                "child_cpu_seconds": max(
+                    1,
+                    math.ceil(
+                        max(
+                            timeout,
+                            getattr(settings, "azure_intake_child_wall_timeout_seconds", 30.0),
+                        )
+                    ),
+                ),
+                "scratch_bytes": getattr(settings, "azure_intake_scratch_bytes", 2304 * MIB),
             },
             "ordinary_bytes": settings.max_request_body_bytes,
             "ordinary_timeout_seconds": settings.intake_timeout_seconds,
             "timeout_seconds": timeout,
+            "child_wall_timeout_seconds": getattr(
+                settings, "azure_intake_child_wall_timeout_seconds", 30.0
+            ),
+            "native_only": native_only,
             "aliases": dict(settings.model_aliases),
             "models": {
                 name: {
@@ -235,16 +255,20 @@ class _WorkerReply(_FrozenModel):
     prepared: PreparedAzureIntake | None = None
     attempt: PreparedAzureAttempt | None = None
     error: _Rejection | None = None
+    ready: Literal[True] | None = None
 
     @model_validator(mode="after")
     def exactly_one_result(self) -> _WorkerReply:
-        if sum(item is not None for item in (self.prepared, self.attempt, self.error)) != 1:
+        if (
+            sum(item is not None for item in (self.prepared, self.attempt, self.error, self.ready))
+            != 1
+        ):
             raise ValueError("Invalid child result shape")
         return self
 
 
 class _WorkerControl(_FrozenModel):
-    stage: Literal["prepare", "encode"]
+    stage: Literal["prepare", "encode", "probe"]
     policy: _PolicyDocument
     policy_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     input_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -278,10 +302,12 @@ class AzureIntakeResources:
         self.large_owner: AzureIntakeLease | None = None
         self.child_owner: AzureIntakeLease | None = None
         self.uncertain: set[AzureIntakeLease] = set()
+        self.leases: set[AzureIntakeLease] = set()
+        self.accepting = True
 
     @property
     def ready(self) -> bool:
-        return not self.uncertain
+        return self.accepting and not self.uncertain
 
     @property
     def small_reservation(self) -> int:
@@ -298,6 +324,7 @@ class AzureIntakeResources:
             raise AzureIntakeError(503, "router_intake_busy")
         lease = AzureIntakeLease(self)
         self.active += 1
+        self.leases.add(lease)
         self.scratch_reserved += lease.reserved
         return lease
 
@@ -337,6 +364,7 @@ class AzureIntakeLease:
         self._closing = False
         self.closed = False
         self._delivery_transferred = False
+        self.delivery_cleanup: Any = None
         self.prepared: PreparedAzureIntake | None = None
         self.attempt: PreparedAzureAttempt | None = None
 
@@ -459,7 +487,8 @@ class AzureIntakeLease:
             or model.price is None
             or not 0 < value.max_encoded_bytes <= self.resources.limits.max_output_bytes
             or any(
-                document.backends[name].provider not in AZURE_PROVIDERS
+                document.backends[name].provider
+                not in ({"azure_foundry"} if document.native_only else AZURE_PROVIDERS)
                 or operation not in document.backends[name].operations
                 for name in value.backends
             )
@@ -569,10 +598,12 @@ class AzureIntakeLease:
             or self._closing
         ):
             raise AzureIntakeError(503, "router_intake_unavailable")
-        if (
-            time.monotonic() >= deadline
-            or deadline > self.started + policy.document.timeout_seconds
-        ):
+        if backend_id is None:
+            if deadline > self.started + policy.document.timeout_seconds:
+                raise AzureIntakeError(408, "request_timeout")
+        else:
+            deadline = min(deadline, time.monotonic() + policy.document.child_wall_timeout_seconds)
+        if time.monotonic() >= deadline:
             raise AzureIntakeError(408, "request_timeout")
         self._sealed = True
         limits = self.resources.limits
@@ -640,9 +671,8 @@ class AzureIntakeLease:
             self.resources.upgrade(self)
         # A failed/cancelled replacement never authorizes reading the previous capability.
         self.attempt = None
-        reply = await self._child(
-            self._control(policy, prepared.operation, deadline, backend_id=backend_id), deadline
-        )
+        control = self._control(policy, prepared.operation, deadline, backend_id=backend_id)
+        reply = await self._child(control, control.deadline_monotonic)
         if reply.error is not None:
             raise AzureIntakeError(reply.error.status, reply.error.code)
         attempt = reply.attempt
@@ -664,7 +694,33 @@ class AzureIntakeLease:
         self.attempt = attempt
         return attempt
 
-    async def output_chunks(self, attempt: PreparedAzureAttempt) -> AsyncIterator[bytes]:
+    async def input_chunks(self) -> AsyncGenerator[bytes, None]:
+        if self._closing or self._reader is not None:
+            raise AzureIntakeError(503, "router_intake_unavailable")
+        self._sealed = True
+
+        def open_reader() -> None:
+            self._reader = os.fdopen(os.open(self.input_path, os.O_RDONLY | os.O_NOFOLLOW), "rb")
+
+        await self._run_io(open_reader)
+        try:
+            while chunk := await self._run_io(lambda: self._reader.read(IO_CHUNK_BYTES)):
+                yield chunk
+        finally:
+            await self.drain_reader()
+
+    async def drain_reader(self) -> None:
+        if self._io is not None:
+            task = self._io
+            try:
+                await asyncio.shield(task)
+            finally:
+                if task.done():
+                    self._io = None
+        if self._reader is not None:
+            await self._run_io(self._close_reader)
+
+    async def output_chunks(self, attempt: PreparedAzureAttempt) -> AsyncGenerator[bytes, None]:
         if (
             self._closing
             or not isinstance(attempt, PreparedAzureAttempt)
@@ -682,8 +738,7 @@ class AzureIntakeLease:
             while chunk := await self._run_io(lambda: self._reader.read(IO_CHUNK_BYTES)):
                 yield chunk
         finally:
-            if self._io is None:
-                await self._run_io(self._close_reader)
+            await self.drain_reader()
 
     def _close_reader(self) -> None:
         if self._reader is not None:
@@ -699,6 +754,16 @@ class AzureIntakeLease:
             self._directory = None
 
     async def _close(self) -> bool:
+        if self.delivery_cleanup is not None:
+            try:
+                await self.delivery_cleanup()
+            except (Exception, asyncio.CancelledError) as exc:
+                self.resources.uncertain.add(self)
+                logger.warning(
+                    "azure_intake_delivery_cleanup_unconfirmed", error_type=type(exc).__name__
+                )
+                return False
+            self.delivery_cleanup = None
         if self._io is not None:
             try:
                 async with asyncio.timeout(2):
@@ -723,6 +788,7 @@ class AzureIntakeLease:
         if self.resources.large_owner is self:
             self.resources.large_owner = None
         self.resources.uncertain.discard(self)
+        self.resources.leases.discard(self)
         self.closed = True
         return True
 
@@ -732,11 +798,20 @@ class AzureIntakeLease:
         self._closing = True
         if self._cleanup is None or self._cleanup.done():
             self._cleanup = asyncio.create_task(self._close())
-        return await asyncio.shield(self._cleanup)
+        cancelled = False
+        while not self._cleanup.done():
+            try:
+                await asyncio.shield(self._cleanup)
+            except asyncio.CancelledError:
+                cancelled = True
+        result = self._cleanup.result()
+        if cancelled:
+            raise asyncio.CancelledError()
+        return result
 
 
 class AzureIntakeDeliveryOwner:
-    """Attach only when future route integration transfers the lease to ASGI delivery."""
+    """Own an intake lease transferred by a completed route."""
 
     def __init__(self) -> None:
         self.lease: AzureIntakeLease | None = None
@@ -764,7 +839,7 @@ class AzureIntakeDeliveryOwner:
 
 
 class AzureIntakeDeliveryMiddleware:
-    """Unregistered foundation; outer wrapping leaves existing output finalizers intact."""
+    """Own intake spools through actual delivery while retaining output finalizers."""
 
     def __init__(self, app: Any) -> None:
         self.app = app
@@ -787,3 +862,348 @@ class AzureIntakeDeliveryMiddleware:
             await self.app(scope, receive, bounded_send)
         finally:
             await owner.finalize()
+
+
+class AzureIntakeRuntime:
+    """One private lifetime; failed startup remains visible without hiding health/admin."""
+
+    def __init__(self, settings: Any) -> None:
+        self.enabled = bool(getattr(settings, "azure_intake_enabled", False))
+        self.policy: AzureIntakePolicy | None = None
+        self.resources: AzureIntakeResources | None = None
+        self._root: Path | None = None
+        self._available = False
+        self._probe_verified = False
+        self._closing = False
+        self._closed = False
+        self._recovery: asyncio.Task[None] | None = None
+
+    async def start(self, settings: Any) -> None:
+        if not self.enabled or self._closing or self._closed:
+            return
+        probe_lease: AzureIntakeLease | None = None
+        try:
+            if sys.platform != "linux":
+                raise ValueError("Linux resource controls required")  # noqa: TRY301 -- safe unavailable startup
+            policy = AzureIntakePolicy.from_settings(settings, native_only=True)
+            root = await asyncio.to_thread(
+                lambda: Path(tempfile.mkdtemp(prefix="azure-intake-runtime-"))
+            )
+            self._root = root
+            if shutil.disk_usage(root).free < policy.document.limits.scratch_bytes:
+                raise ValueError("Insufficient private scratch capacity")  # noqa: TRY301 -- safe unavailable startup
+            self.policy = policy
+            self.resources = AzureIntakeResources(root, policy.document.limits)
+            probe_lease = self.resources.acquire()
+            await probe_lease.write(b'{"probe":true}')
+            deadline = probe_lease.started + min(5.0, policy.document.timeout_seconds)
+            control = probe_lease._control(policy, "responses", deadline).model_copy(
+                update={"stage": "probe"}
+            )
+            reply = await probe_lease._child(control, deadline)
+            if reply.ready is not True:
+                raise AzureIntakeError(503, "router_intake_unavailable")
+            self._probe_verified = True
+            self._available = True
+        except (OSError, ValueError, TimeoutError):
+            self._available = False
+        finally:
+            if probe_lease is not None and not await probe_lease.close():
+                self._available = False
+
+    @property
+    def ready(self) -> bool:
+        return (
+            not self._closing
+            and not self._closed
+            and self._available
+            and self.resources is not None
+            and self.resources.ready
+        )
+
+    def matches(self, settings: Any) -> bool:
+        try:
+            return (
+                self.ready
+                and self.policy is not None
+                and self.policy.digest
+                == AzureIntakePolicy.from_settings(settings, native_only=True).digest
+            )
+        except ValueError:
+            return False
+
+    def recover(self) -> None:
+        if (
+            not self._closing
+            and not self._closed
+            and self.resources is not None
+            and self.resources.uncertain
+            and (self._recovery is None or self._recovery.done())
+        ):
+            self._recovery = asyncio.create_task(self._recover())
+
+    async def _recover(self) -> None:
+        if self.resources is not None:
+            for lease in tuple(self.resources.uncertain):
+                try:
+                    await lease.close()
+                except (OSError, ValueError):
+                    self.resources.uncertain.add(lease)
+            self._available = (
+                not self._closing
+                and not self._closed
+                and self._probe_verified
+                and self.resources.ready
+            )
+
+    async def close(self) -> None:
+        self._closing = True
+        self._available = False
+        if self.resources is not None:
+            self.resources.accepting = False
+        if self._recovery is not None:
+            await asyncio.shield(self._recovery)
+        if self.resources is not None:
+            for lease in tuple(self.resources.leases):
+                await lease.close()
+        if self._root is not None and (self.resources is None or not self.resources.leases):
+            await asyncio.to_thread(self._root.rmdir)
+            self._root = None
+        self._closed = self.resources is None or not self.resources.leases
+        self._available = False
+
+    def status(self, settings: Any) -> dict[str, Any]:
+        resources = self.resources
+        return {
+            "enabled": self.enabled,
+            "ready": self.matches(settings) if self.enabled else True,
+            "max_input_bytes": settings.azure_effective_max_request_body_bytes,
+            "intake_timeout_seconds": settings.azure_effective_intake_timeout_seconds,
+            "child_wall_timeout_seconds": settings.azure_intake_child_wall_timeout_seconds,
+            "scratch_reservation_bytes": settings.azure_intake_scratch_bytes,
+            "active_leases": resources.active if resources is not None else 0,
+            "large_active": resources is not None and resources.large_owner is not None,
+            "child_active": resources is not None and resources.child_owner is not None,
+            "cleanup_uncertain": len(resources.uncertain) if resources is not None else 0,
+        }
+
+
+@dataclass
+class AzureIntakeRequest:
+    """Ordinary body or typed prepared metadata, plus one owned delivery lifetime."""
+
+    lease: AzureIntakeLease
+    policy: AzureIntakePolicy
+    intake_deadline: float
+    body: dict[str, Any] | None = None
+    prepared: PreparedAzureIntake | None = None
+    delivery_deadline: float | None = None
+    backend: str | None = None
+    possible_dispatch: bool = False
+    _dispatching: bool = False
+    _unknown_attempts: int = 0
+    _completed_cost: float | None = None
+    _completed_input_tokens: int | None = None
+    quota: AzureIntakeQuotaStore | None = None
+
+    def validate(self, settings: Any, model: str, operation: str) -> None:
+        value = self.prepared
+        if value is None:
+            return
+        if (
+            not self.policy.document.native_only
+            or self.policy.digest
+            != AzureIntakePolicy.from_settings(settings, native_only=True).digest
+            or value.model != model
+            or value.operation != operation
+            or value.accepted_backends != value.backends
+        ):
+            raise AzureIntakeError(503, "router_intake_unavailable")
+        self.lease._validate_prepared(value, self.policy, operation)
+
+    @property
+    def estimate(self) -> RequestEstimate:
+        if self.prepared is None:
+            raise AzureIntakeError(503, "router_intake_unavailable")
+        return self.prepared.estimate.request_estimate()
+
+    def begin_backend(self, backend: str) -> None:
+        if self.prepared is None or backend not in self.prepared.accepted_backends:
+            raise AzureIntakeError(503, "router_intake_unavailable")
+        if self.backend != backend:
+            self.backend = backend
+            self.possible_dispatch = False
+            self._dispatching = False
+            self._unknown_attempts = 0
+            self._completed_cost = None
+            self._completed_input_tokens = None
+
+    async def encode(self, backend: str, deadline: float) -> PreparedAzureAttempt:
+        self.begin_backend(backend)
+        await self.lease.drain_reader()
+        if self.lease.attempt is not None and self.lease.attempt.backend_id == backend:
+            return self.lease.attempt
+        return await self.lease.encode(self.policy, backend, deadline=deadline)
+
+    def mark_dispatch(self, backend: str) -> None:
+        if (
+            self.backend != backend
+            or self.lease.attempt is None
+            or self.lease.attempt.backend_id != backend
+        ):
+            raise AzureIntakeError(503, "router_intake_unavailable")
+        self.possible_dispatch = True
+        self._dispatching = True
+        if self.quota is not None:
+            self.quota.current_dispatched = True
+
+    def uncertain(self) -> None:
+        if self._dispatching:
+            self._unknown_attempts += 1
+            self._dispatching = False
+
+    def completed(self) -> None:
+        self._dispatching = False
+
+    def succeeded(self, cost: float, input_tokens: int) -> None:
+        self._dispatching = False
+        self._completed_cost = cost
+        self._completed_input_tokens = input_tokens
+
+    def financially_finalized(self) -> None:
+        self._dispatching = False
+        self._unknown_attempts = 0
+        self._completed_cost = None
+        self._completed_input_tokens = None
+
+    @property
+    def has_liability(self) -> bool:
+        return self._dispatching or self._unknown_attempts > 0 or self._completed_cost is not None
+
+    @property
+    def settlement_input_tokens(self) -> int:
+        return (
+            self._completed_input_tokens
+            if self._completed_input_tokens is not None
+            else self.estimate.input_tokens
+        )
+
+    @property
+    def uncertain_cost(self) -> float:
+        current = (
+            self._completed_cost
+            if self._completed_cost is not None
+            else int(self._dispatching) * self.estimate.estimated_cost_usd
+        )
+        return self.prior_uncertain_cost + current
+
+    @property
+    def prior_uncertain_cost(self) -> float:
+        return self._unknown_attempts * self.estimate.estimated_cost_usd
+
+    def content(self, backend: str) -> AzureSpoolContent:
+        attempt = self.lease.attempt
+        if attempt is None or attempt.backend_id != backend or attempt.provider != "azure_foundry":
+            raise AzureIntakeError(503, "router_intake_unavailable")
+        return AzureSpoolContent(self.lease, attempt)
+
+
+class AzureIntakeQuotaStore:
+    """Bind quota settlement to each actual prepared HTTP attempt."""
+
+    def __init__(self, store: Any, intake: AzureIntakeRequest, settings: Any) -> None:
+        self.store = store
+        self.intake = intake
+        self.settings = settings
+        self.current_dispatched = False
+        self.current_id: str | None = None
+        self.group: str | None = None
+        intake.quota = self
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.store, name)
+
+    async def try_reserve_estimate(self, request_id: str, quota_group: str, **kwargs: Any) -> bool:
+        self.current_dispatched = False
+        self.current_id = request_id
+        self.group = quota_group
+        return bool(await self.store.try_reserve_estimate(request_id, quota_group, **kwargs))
+
+    def bind_backend(self, backend_id: str, attempt_id: str) -> None:
+        group = self.settings.backends[backend_id].quota_group or backend_id
+        self.current_dispatched = False
+        if group in self.settings.quota_group_rate_limits:
+            self.current_id = attempt_id
+            self.group = group
+        else:
+            self.current_id = None
+            self.group = None
+
+    async def retry(self, deadline: float) -> bool:
+        if self.current_id is None or self.group is None:
+            return True
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise AzureIntakeError(408, "request_timeout")
+        await self.store.finalize_request(self.current_id)
+        attempt_id = str(uuid.uuid4())
+        reserved = bool(
+            await self.store.try_reserve_estimate(
+                attempt_id,
+                self.group,
+                estimated_input_tokens=self.intake.estimate.input_tokens,
+                reservation_max_age_seconds=min(
+                    remaining, self.settings.reservation_max_age_seconds
+                ),
+            )
+        )
+        if reserved:
+            self.current_dispatched = False
+            self.current_id = attempt_id
+        return reserved
+
+    async def finalize_request(
+        self, request_id: str, *, actual_input_tokens: int | None = None
+    ) -> None:
+        _ = request_id
+        if self.current_id is None:
+            return
+        if self.current_dispatched:
+            await self.store.finalize_request(
+                self.current_id, actual_input_tokens=actual_input_tokens
+            )
+        else:
+            await self.store.release_request(self.current_id)
+
+    async def release_request(self, request_id: str) -> None:
+        _ = request_id
+        if self.current_id is not None:
+            await self.store.release_request(self.current_id)
+
+
+class AzureSpoolContent(httpx.AsyncByteStream):
+    def __init__(self, lease: AzureIntakeLease, attempt: PreparedAzureAttempt) -> None:
+        self.lease = lease
+        self.attempt = attempt
+        self.iterator: AsyncGenerator[bytes, None] | None = None
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        if self.iterator is not None:
+            raise AzureIntakeError(503, "router_intake_unavailable")
+        self.iterator = self.lease.output_chunks(self.attempt)
+        async for chunk in self.iterator:
+            yield chunk
+
+    async def aclose(self) -> None:
+        if self.iterator is not None:
+            await self.iterator.aclose()
+        await self.lease.drain_reader()
+
+
+def intake_runtime(request: Any) -> AzureIntakeRuntime | None:
+    return getattr(request.app.state, "azure_intake_runtime", None)
+
+
+def intake_delivery_owner(state: Any) -> AzureIntakeDeliveryOwner | None:
+    owner = getattr(state, _STATE_KEY, None)
+    return owner if isinstance(owner, AzureIntakeDeliveryOwner) else None

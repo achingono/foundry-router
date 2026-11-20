@@ -557,7 +557,16 @@ class Settings(BaseSettings):
         description="Maximum accepted request body size in bytes, enforced before JSON parsing",
     )
 
-    # Disabled Azure preparation foundation; routes still use the ordinary settings.
+    # Explicit activation remains off until full runtime/resource/release gates pass.
+    azure_intake_enabled: bool = Field(
+        default=False, validation_alias="FOUNDRY_AZURE_INTAKE_ENABLED"
+    )
+    azure_intake_child_wall_timeout_seconds: Annotated[
+        float, Field(ge=0.1, le=120, allow_inf_nan=False)
+    ] = Field(default=30.0, validation_alias="FOUNDRY_AZURE_INTAKE_CHILD_WALL_TIMEOUT_SECONDS")
+    azure_intake_scratch_bytes: Annotated[int, Field(ge=1024, le=2304 * 1024 * 1024)] = Field(
+        default=2304 * 1024 * 1024, validation_alias="FOUNDRY_AZURE_INTAKE_SCRATCH_BYTES"
+    )
     azure_max_request_body_bytes: Annotated[int | None, Field(ge=1024, le=1_073_741_824)] = Field(
         default=None, validation_alias="FOUNDRY_AZURE_MAX_REQUEST_BODY_BYTES"
     )
@@ -722,7 +731,10 @@ class Settings(BaseSettings):
     )
 
     @field_validator(
-        "azure_max_request_body_bytes", "azure_intake_child_address_space_bytes", mode="before"
+        "azure_max_request_body_bytes",
+        "azure_intake_child_address_space_bytes",
+        "azure_intake_scratch_bytes",
+        mode="before",
     )
     @classmethod
     def validate_azure_integer_budget(cls, value: object) -> object:
@@ -737,7 +749,9 @@ class Settings(BaseSettings):
             return int(value)
         raise ValueError("Azure byte budgets must be finite integers")
 
-    @field_validator("azure_intake_timeout_seconds", mode="before")
+    @field_validator(
+        "azure_intake_timeout_seconds", "azure_intake_child_wall_timeout_seconds", mode="before"
+    )
     @classmethod
     def validate_azure_timeout_type(cls, value: object) -> object:
         if isinstance(value, bool):
@@ -758,6 +772,8 @@ class Settings(BaseSettings):
                 "Larger Azure preparation requires an explicitly calibrated "
                 "child address-space budget"
             )
+        if self.azure_intake_scratch_bytes < 2 * self.azure_effective_max_request_body_bytes:
+            raise ValueError("Azure scratch reservation must hold the input/output pair")
         return self
 
     @property

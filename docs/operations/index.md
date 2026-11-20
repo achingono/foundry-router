@@ -4,6 +4,9 @@
 
 IaC is **Implemented** in `infra/main.bicep` and typed resource modules; CI/CD is defined in `.github/workflows/ci.yml` and `deploy.yml`. Azure template validation, one/two-replica synthetic Table and existing-account cross-RG runtime verification passed. Production cut-over remains **Partially implemented** pending reconciled starting balances and real traffic gates. Production remains `stateBackend: memory` with `maxReplicas: 1`.
 
+See [native Azure intake operations](azure-intake.md) for the default-off, native-only
+route integration and remaining enablement gates.
+
 ## Initial Container App
 
 The isolated ingress-watchdog operator primitives are **Partially implemented**

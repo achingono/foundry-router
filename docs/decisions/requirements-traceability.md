@@ -396,3 +396,11 @@ Grok/Muse are excluded on the recorded over-bound failure. See the
 MAI native metadata and one bounded CRC-valid caBX chunk are supported through a server-owned inspection profile; default Google inspection remains strict. See [final production evidence](../plans/foundry-three-models/production-evidence.md).
 
 Responses estimation matches the validated intake size while preserving bounded work and conservative credit admission; known unestimable requests receive 422 separately from 503 pricing failures. **Implemented and deployed** with estimator boundary/no-egress API regressions and guarded production no-egress acceptance; [incident evidence](../plans/pricing-estimation-503/evidence.md).
+
+Native Azure oversized intake is **Implemented, default off; production enablement Planned**.
+Single ASGI capture/ordinary replay, all-candidate native classification, immutable checked
+estimates, selected-only encoding, per-HTTP retry quota/uncertainty settlement, unchanged
+reservation deadlines and actual downstream spool ownership are implemented in the owning
+intake/API/routing/forwarding/backend boundaries. Translated-provider enlargement and full
+runtime/ACA/capacity/provider enablement remain open. See [integration evidence](../plans/azure-large-intake-20261120/native-route-integration-evidence.md) and
+[operations](../operations/azure-intake.md).

@@ -116,8 +116,8 @@ def test_config_defaults_inherit_without_enabling_routes():
     assert value.azure_effective_intake_timeout_seconds == value.intake_timeout_seconds == 30
     from foundry_router import main
 
-    assert not any(item.cls is AzureIntakeDeliveryMiddleware for item in main.app.user_middleware)
-    assert "azure_intake" not in Path(main.__file__).read_text()
+    assert value.azure_intake_enabled is False
+    assert any(item.cls is AzureIntakeDeliveryMiddleware for item in main.app.user_middleware)
 
 
 @pytest.mark.parametrize(

@@ -163,16 +163,19 @@ def _prepare(raw: bytearray, control: _WorkerControl) -> tuple[dict[str, Any], P
         _invalid(control, 404, "model_not_found")
     backends = [control.policy.backends[name] for name in pool.backends]
     eligible = all(
-        backend.provider in AZURE_PROVIDERS and control.operation in backend.operations
+        backend.provider in ({"azure_foundry"} if control.policy.native_only else AZURE_PROVIDERS)
+        and control.operation in backend.operations
         for backend in backends
     )
     if not eligible:
-        if time.monotonic() >= control.started_monotonic + control.policy.ordinary_timeout_seconds:
-            raise AzureIntakeError(408, "request_timeout")
         _invalid(control, 503, "router_intake_unavailable")
-    if "stream" in body and not isinstance(body["stream"], bool):
+    if (
+        control.operation == "responses"
+        and "stream" in body
+        and not isinstance(body["stream"], bool)
+    ):
         _invalid(control, 422, "invalid_request")
-    stream = body.get("stream", False)
+    stream = body.get("stream", False) if control.operation == "responses" else False
     if stream and not pool.streaming_enabled:
         _invalid(control, 400, "streaming_not_supported")
     if control.operation == "embeddings":
@@ -260,6 +263,16 @@ def run(control: _WorkerControl, source: Path, output: Path) -> _WorkerReply:
         ):
             raise ValueError("Policy binding mismatch")  # noqa: TRY301 -- bounded rejection
         raw = _read_input(source, control)
+        if control.stage == "probe":
+            from foundry_router.api.adapters.google_schema import (  # noqa: PLC0415 -- limits first
+                load_bounded_json,
+            )
+
+            if load_bounded_json(raw.decode(), max_bytes=1024) != {"probe": True}:
+                raise ValueError("Invalid self-test input")  # noqa: TRY301 -- bounded rejection
+            if json.loads(json.dumps({"probe": "é"})) != {"probe": "é"}:
+                raise ValueError("Invalid self-test serialization")  # noqa: TRY301 -- bounded rejection
+            return _WorkerReply(ready=True)
         body, prepared = _prepare(raw, control)
         del raw
         if control.stage == "prepare":
