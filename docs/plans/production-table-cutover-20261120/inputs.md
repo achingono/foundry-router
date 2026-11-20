@@ -1,0 +1,9 @@
+# Production Table cutover inputs
+
+User selected finishing the production router and deferring the experimental watchdog on November20. Trusted permanently fenced maintenance testing is the accepted assurance scope. [G1 plan](../table-fenced-acceptance-20261120/implementation-details.md) must pass before production effects. This plan uses [migration mechanics](../table-production-autoscaling/table-migration-mechanics.md) and [original G2 criteria](../table-production-autoscaling/exit-criteria.md), not old executable packets or disappeared ledgers.
+
+Current observed production: memory/min1/max1, pricing-20261029 immutable image36d453f80c2fd8af990eab43f9030c3da1e0992b247aaaf742b31aff9c3bcea4,14pools/fourcanonicalaccounts, public200/ready. Refresh all IDs/configuration/writers/finances before execution. Existing storage frcrossrg261004 in rg-shared-eastus is StorageV2/Standard_LRS/eastus, HTTPS-only/TLS1.2/shared-keys-disabled; public Table endpoint with networkDefaultAllow. No parent-network mutation proposed.
+
+Production allowances at last snapshot: fs-openclaw142.49, fs-swarm210, opencode-account9.9, or-shared4.83 USD estimates; none are Azure balances. Remaining estimates must come from fresh quiet canonical snapshots, not these allowance numbers. All four provider accounts, aliases,22-or-current backend roster, reserves, credentials and original14pools must be preserved. Current first cycle boundary is November26; refresh before packet validity.
+
+Exact table names, production UAMI/client/principal, role definition, pinned secret references, source/image hashes, operator grants and original rawARM configuration must be discovered/bound privately. No invented resource IDs. New dedicated production credit/health tables only; quota remains memory until later shared-admission rollout.

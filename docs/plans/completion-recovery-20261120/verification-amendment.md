@@ -1,0 +1,14 @@
+# Verification recovery amendment
+
+Scope proposed for independent review, November20. Sol is sole source/test writer; preserves existing drafts.
+
+Observed gaps after syntax repair: 143 watchdog tests pass/4 Linux-only skip, package coverage65.42% (existing unreviewed draft), operator Mypy rejects frozen SupervisorConfig against writable ControlEndpointConfig protocol fields. Docker integration test uses global container name `foundry-router-test`, fixed port18000 and unconditional name-based stop/rm, so automatic approval review rejected its execution because cleanup could delete an unrelated existing container.
+
+## Exact changes
+
+1. Declare the five ControlEndpointConfig fields as read-only @property protocol accessors. Existing consumers only read; frozen dataclasses satisfy the protocol. No runtime configuration, socket, launch or watchdog behavior changes. Mypy and focused tests verify compatibility.
+2. Change only tests/integration/test_full_flow.py Docker build/health test to generate a unique image tag per test, start an unnamed container on a random localhost-only port (`127.0.0.1::8000`), capture its exact Docker-returned ID, and discover its published port using Docker inspect. Clean up only that captured ID if creation succeeds, with bounded stop/rm commands; no preemptive name-based cleanup. Remove only the test's unique image after its owned container is removed. Use --cidfile in a fresh pytest tmp_path for ownership capture even when the run client times out; validate 64 lowercase hex characters before using any captured ID and never fall back to a global name. Bound Docker operations and HTTP startup checks; catch httpx.HTTPError only. If cleanup cannot prove ownership or Docker is unavailable, report it and retain ambiguous resources rather than delete by a shared name.
+3. Add a small fake-subprocess regression for failed Docker startup/name collision, proving no stop/rm command targets an existing container. Another regression proves success cleanup targets only the captured CID and port discovery uses that CID. These are ownership-boundary tests, not mirrored implementation tests.
+4. Focused tests, operator Mypy, Ruff/format, full suite and safe Docker integration run; independent deep review. The original unsafe test remains unexecuted unless this replacement passes review and runtime permission review. Do not bypass the prior rejection by running the original indirectly.
+
+No deployed runtime behavior changes. Entire watchdog coverage remains below80%; the draft stays operationally blocked. The syntax/type repair introduces no new executable branches and does not justify manufacturing broad tests or claiming the draft verified. Full runtime coverage remains >=80% gate for router releases. A later full watchdog implementation must meet its package coverage/host/security gates.

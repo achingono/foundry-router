@@ -42,8 +42,8 @@ Each gate is sequential for its dependent actions. Table/one may be deployed and
 
 ### G4 — Shared admission and operational visibility
 
-- [ ] Azure quota grouping/actual limits/window/token semantics verified by source and actual deployed admission; no inferred Pacific RPD/byte-token rules.
-- [ ] Current-release actual two-worker/replica quota+credit admission/settlement/persistence and shared health visibility verified; injected 429/5xx tests separately labeled; no deliberate provider overload.
+- [ ] Configured local quota grouping/limits/window/token semantics verified by source and deployed admission, or the independently approved [unchanged empty-quota alternative](production-preservation-amendment.md) accepted with real provider constraints and bounded capacity explicitly documented; no invented limits or inferred Pacific RPD/byte-token rules.
+- [ ] Current-release actual two-worker/replica credit admission/settlement/persistence and shared health visibility verified; any configured local quota uses verified shared admission, while empty quota mode has no phantom limits/readiness failures. Injected 429/5xx tests remain separately labeled; no deliberate provider overload.
 - [ ] Preserved non-Azure providers demonstrably safe under whole-app scaling without unauthorized semantics/configuration changes; otherwise max1 remains a blocker.
 - [ ] ETag conflicts/lost acknowledgements/storage outage/reaper/scale-transition uncertainty fail closed and retain conservative charges.
 - [ ] Actual OTLP aggregation or independently reviewed verified operational alternative covers traffic/admission/error/latency/resources/restarts; shared ledger/quota views nonadditive and local metrics labeled local.
