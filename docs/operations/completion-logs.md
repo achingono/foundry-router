@@ -26,14 +26,15 @@ let Observations = ContainerAppConsoleLogs_CL
          cost=todouble(e.estimated_cost_usd)
 | where strlen(event_id)==32 and strlen(process_id)==32
 | where status between (100 .. 599) and isfinite(duration) and duration >= 0
+| where not(bag_has_key(e,"estimated_cost_usd")) or (isfinite(cost) and cost >= 0)
 | summarize arg_min(TimeGenerated, *) by event_id;
 Observations
 | summarize observations=count(), errors=countif(status >= 400),
             duration_p95=percentile(duration,95), estimated_cost_usd=sum(cost)
-  by process_id, ReplicaName_s, model, backend, status
+  by process_id, ContainerGroupName_s, model, backend, status
 ```
 
-Confirm table/column names in the actual workspace; do not describe an unexecuted query as accepted. If `isfinite` is unavailable in the workspace, use an independently verified finite-number filter before acceptance. Collect a bounded synthetic operation schedule and each worker's local counters before/after. The expected count is the number of known observation-site calls, including explicit failover attempts. Compare deduplicated event sets/counts/statuses/costs and per-process local written deltas; a missing record keeps completeness unproved even when duplicate suppression succeeds. Allow a bounded ten-minute ingestion delay, then fail the gate on missing/unexpected events, process mismatch, local drop/failure/invalid counters or unknown ingestion. Retain only redacted identities and aggregates. Repeat across at least two actual workers and a targeted restart, validating a fresh process ID and unchanged canonical Table finance.
+The observed production workspace uses `ContainerGroupName_s` for the worker column. Two synthetic-only queries verified the finite-number functions and deduplication; the corrected query returned four unique observations with USD4 synthetic estimated cost. This validates query semantics, not deployed ingestion or completeness. Confirm table/column names again for another workspace; do not describe an unexecuted query as accepted. If `isfinite` is unavailable in the workspace, use an independently verified finite-number filter before acceptance. Collect a bounded synthetic operation schedule and each worker's local counters before/after. The expected count is the number of known observation-site calls, including explicit failover attempts. Compare deduplicated event sets/counts/statuses/costs and per-process local written deltas; a missing record keeps completeness unproved even when duplicate suppression succeeds. Allow a bounded ten-minute ingestion delay, then fail the gate on missing/unexpected events, process mismatch, local drop/failure/invalid counters or unknown ingestion. Retain only redacted identities and aggregates. Repeat across at least two actual workers and a targeted restart, validating a fresh process ID and unchanged canonical Table finance.
 
 ## Alerts and response
 
