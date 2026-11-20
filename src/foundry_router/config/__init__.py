@@ -39,6 +39,7 @@ from foundry_router.credit_groups import (
 
 MAX_COMPATIBLE_MODEL_BYTES = 512
 MAX_TABLE_QUOTA_AGE_SECONDS = 3600
+MAX_AZURE_INTEGER_DIGITS = 20
 ASCII_CONTROL_LIMIT = 32
 ASCII_DELETE = 127
 
@@ -556,6 +557,17 @@ class Settings(BaseSettings):
         description="Maximum accepted request body size in bytes, enforced before JSON parsing",
     )
 
+    # Disabled Azure preparation foundation; routes still use the ordinary settings.
+    azure_max_request_body_bytes: Annotated[int | None, Field(ge=1024, le=1_073_741_824)] = Field(
+        default=None, validation_alias="FOUNDRY_AZURE_MAX_REQUEST_BODY_BYTES"
+    )
+    azure_intake_timeout_seconds: Annotated[
+        float | None, Field(ge=0.1, le=120, allow_inf_nan=False)
+    ] = Field(default=None, validation_alias="FOUNDRY_AZURE_INTAKE_TIMEOUT_SECONDS")
+    azure_intake_child_address_space_bytes: Annotated[
+        int | None, Field(ge=67_108_864, le=68_719_476_736)
+    ] = Field(default=None, validation_alias="FOUNDRY_AZURE_INTAKE_CHILD_ADDRESS_SPACE_BYTES")
+
     # Reservation lifecycle safety
     reservation_max_age_seconds: Annotated[float, Field(gt=0, allow_inf_nan=False)] = Field(
         default=900.0,
@@ -708,6 +720,61 @@ class Settings(BaseSettings):
         default_factory=dict,
         exclude=True,
     )
+
+    @field_validator(
+        "azure_max_request_body_bytes", "azure_intake_child_address_space_bytes", mode="before"
+    )
+    @classmethod
+    def validate_azure_integer_budget(cls, value: object) -> object:
+        if value is None or type(value) is int:
+            return value
+        if (
+            isinstance(value, str)
+            and value.isascii()
+            and value.isdecimal()
+            and len(value) <= MAX_AZURE_INTEGER_DIGITS
+        ):
+            return int(value)
+        raise ValueError("Azure byte budgets must be finite integers")
+
+    @field_validator("azure_intake_timeout_seconds", mode="before")
+    @classmethod
+    def validate_azure_timeout_type(cls, value: object) -> object:
+        if isinstance(value, bool):
+            raise ValueError("Azure intake timeout must be numeric")  # noqa: TRY004 -- Pydantic requires ValueError
+        return value
+
+    @model_validator(mode="after")
+    def validate_azure_preparation_envelope(self) -> Settings:
+        bound = self.azure_max_request_body_bytes
+        if bound is not None and bound < self.max_request_body_bytes:
+            raise ValueError("Azure preparation cannot lower the ordinary body bound")
+        if (
+            bound is not None
+            and bound > self.max_request_body_bytes
+            and self.azure_intake_child_address_space_bytes is None
+        ):
+            raise ValueError(
+                "Larger Azure preparation requires an explicitly calibrated "
+                "child address-space budget"
+            )
+        return self
+
+    @property
+    def azure_effective_max_request_body_bytes(self) -> int:
+        return (
+            self.max_request_body_bytes
+            if self.azure_max_request_body_bytes is None
+            else self.azure_max_request_body_bytes
+        )
+
+    @property
+    def azure_effective_intake_timeout_seconds(self) -> float:
+        return (
+            self.intake_timeout_seconds
+            if self.azure_intake_timeout_seconds is None
+            else self.azure_intake_timeout_seconds
+        )
 
     @field_validator("google_state_keys_json")
     @classmethod
