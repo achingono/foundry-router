@@ -2,7 +2,7 @@
 
 ## Overview
 
-This directory contains typed Azure Bicep IaC for Foundry Router on Azure Container Apps. Template validation, one/two-replica synthetic Table and existing-account cross-RG runtime verification passed. Production cut-over remains pending; production stays memory-backed with one replica.
+This directory contains typed Azure Bicep IaC for Foundry Router on Azure Container Apps. Template validation, one/two-replica synthetic Table and existing-account cross-RG runtime verification passed. The [scoped af-opencode Table recovery](../docs/plans/af-opencode-production-recovery-20261120/evidence.md) is deployed with one replica. The production workflow guard is implemented locally and awaits push; use the [maintenance runbook](../docs/operations/production-deployment.md).
 
 Minimum verified Bicep v0.47.16 / Azure CLI 2.60.0. `infra/bicepconfig.json` enables assertions. Build/lint compile the assertions; Azure validation evaluates parameter-dependent assertions.
 
@@ -150,15 +150,15 @@ Table resources, role assignments and endpoint settings are emitted only when `s
 
 `maxReplicas > 1` requires `stateBackend: table`; `maxReplicas` is at least 1. Per-replica in-memory provider quota limits are divided by `maxReplicas`, so actual usage below capacity underuses quota. Protected emergency fallback and brief revision overlap remain documented exceptions. `activeRevisionsMode: 'Single'` limits active traffic revisions, but old and new revisions can overlap briefly during rollout.
 
-Table/new and existing-account cross-RG runtime plus one/two-replica synthetic verification passed, including managed-identity readiness/accounting and restart persistence. Production cut-over remains **Partially implemented** and production stays memory-backed with one replica. See [Table runtime](../docs/plans/table-runtime-validation/evidence.md), [two-replica](../docs/plans/table-two-replica/evidence.md) and [cross-RG](../docs/plans/table-existing-cross-rg/evidence.md) evidence.
+Table/new and existing-account cross-RG runtime plus one/two-replica synthetic verification passed, including managed-identity readiness/accounting and restart persistence. Scoped production Table/one Sol/Luna inference, settlement and restart persistence are verified; production scaling remains pending. See [Table runtime](../docs/plans/table-runtime-validation/evidence.md), [two-replica](../docs/plans/table-two-replica/evidence.md) and [cross-RG](../docs/plans/table-existing-cross-rg/evidence.md) evidence.
 
 Install `.[azure]` for Table mode; it includes `aiohttp>=3.9,<4` required by the async SDK. Storage Table Data Contributor uses built-in role ID `0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3`. Azure deployment rejected the earlier invalid role ID, now corrected in both new/existing modules. Runtime grants remain table-scoped. Operator verification used a temporary grant on the isolated test account, removed afterward.
 
-Two test replicas converged and passed synchronized managed-identity adapter reservations and replica-local diagnostics. Targeted container restart preserved balance and reservation; the cross-RG attachment also passed. Real inference and production cut-over remain pending; production parameters are unchanged. The test app remains scaled to two for inspection.
+Two test replicas converged and passed synchronized managed-identity adapter reservations and replica-local diagnostics. Targeted container restart preserved balance and reservation; the cross-RG attachment also passed. That dated test did not establish real inference or production cutover. Its historical replica count is not a current test-resource inventory. The committed production parameter file remains a placeholder, not the live configuration.
 
 ## Validation
 
-Existing-account cross-resource-group runtime subsequently passed on a dedicated test account: token-only scoped operations/readiness, idempotent grant redeployment and configured synthetic state persistence across targeted container restart. Checked parent account hardening/SKU/tags remained unchanged. See [cross-RG evidence](../docs/plans/table-existing-cross-rg/evidence.md); earlier pending statements describe prior gates. Production cut-over and real inference remain pending.
+Existing-account cross-resource-group runtime subsequently passed on a dedicated test account: token-only scoped operations/readiness, idempotent grant redeployment and configured synthetic state persistence across targeted container restart. Checked parent account hardening/SKU/tags remained unchanged. See [cross-RG evidence](../docs/plans/table-existing-cross-rg/evidence.md); earlier pending statements describe prior gates. Current scoped production acceptance is recorded in the af-opencode recovery evidence; these older statements describe their original test scope.
 
 ```bash
 az bicep build --file infra/main.bicep

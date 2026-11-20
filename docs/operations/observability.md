@@ -27,9 +27,9 @@ backend IDs only; credentials are not logged.
 
 Authenticated administrators can query `GET /admin/status` (requires `x-admin-key`).
 - **Configuration snapshot**: Returns configured backends, endpoints, providers, supported operations, regions, deployments, models, weights, cycle parameters, and the separate `model_aliases` map. Supported operations are configured capabilities, not probed provider availability.
-- **Live diagnostics**: Exposes health state, cooldown remaining seconds, credit state, available credit, reserved in-flight amount, active reservation count, oldest active reservation age in seconds, and cycle boundary timestamps without disclosing secrets. Each credit group also reports its effective reserve policy and provenance (`inherited` from app-wide settings or group `override`). Table-backed diagnostics are implemented in code; Azure deployment verification remains pending.
+- **Live diagnostics**: Exposes health state, cooldown remaining seconds, credit state, available credit, reserved in-flight amount, active reservation count, oldest active reservation age in seconds, and cycle boundary timestamps without disclosing secrets. Each credit group also reports its effective reserve policy and provenance (`inherited` from app-wide settings or group `override`). Table-backed diagnostics are verified in the [scoped af-opencode production recovery](../plans/af-opencode-production-recovery-20261120/evidence.md).
 - **Quota diagnostics**: For configured quota groups, each backend includes its group ID, RPM/input-TPM/RPD usage and remaining budget, exhaustion state, and reset delay. Keys sharing a group show the same snapshot. These values are in-process estimates, not authoritative Google counters. Google logical model aliases (never provider model IDs substituted upstream) are used in public results and telemetry.
-- **Multi-replica support**: Deployed shared state remains **Partially implemented** until Azure validation and a two-replica deployment pass. Table provisioning, identity-only client wiring, startup selection and bounded readiness probes are implemented in the current code; production remains memory-backed with one replica.
+- **Multi-replica support**: Table credit/health, synthetic two-replica verification and scoped production Sol/Luna inference/restart persistence are verified. Production remains at one Table-backed replica; real multi-worker aggregation/admission and scale acceptance are pending.
 
 ## Reservation Lifecycle Safety (Implemented)
 
@@ -72,7 +72,7 @@ Opt-in OpenTelemetry push is implemented and verified with two local subprocess 
 and a restarted worker. File-based Prometheus aggregation alone does not combine Container
 App replicas. Deployed collection and acceptance remain unverified.
 
-Canonical debit counters are **Implemented and deployed in production memory mode**
+Canonical debit counters are **Implemented and verified in the scoped production Table recovery**
 on admin/Prometheus; see [accounting correction evidence](../plans/credit-accounting-correction/evidence.md). They exclude initial
 seed deductions and reconciliation/config adjustments, persist in Table balance transactions,
 and reset on memory-process startup. Old Table rows start these counters at zero; they do not
@@ -120,8 +120,7 @@ collection. Unsaved final exports remain lost/unknown, never claimed delivered.
 
 Actual local two-worker periodic collection, repeated/out-of-order snapshots and restart
 produced nine requests, $4.50 synthetic estimated cost and matching histogram/exclusion totals.
-This verifies local central aggregation semantics. Production remains memory/one until
-Table real-provider, admission, deployed collector and scale-out acceptance gates pass.
+This verifies local central aggregation semantics. Production uses Table/one after scoped Sol/Luna inference acceptance; deployed aggregation/admission and scale-out gates remain pending.
 
 ## Existing console-log aggregation alternative
 

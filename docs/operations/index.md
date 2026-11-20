@@ -1,8 +1,8 @@
 # Operations and Deployment
 
-## Status: Implemented (IaC and synthetic Table verification); production cut-over Partially implemented
+## Status: Core Table recovery deployed; capacity and scaling pending
 
-IaC is **Implemented** in `infra/main.bicep` and typed resource modules; CI/CD is defined in `.github/workflows/ci.yml` and `deploy.yml`. Azure template validation, one/two-replica synthetic Table and existing-account cross-RG runtime verification passed. Production cut-over remains **Partially implemented** pending reconciled starting balances and real traffic gates. Production remains `stateBackend: memory` with `maxReplicas: 1`.
+IaC is **Implemented** in `infra/main.bicep` and typed resource modules; CI/CD is defined in `.github/workflows/ci.yml` and `deploy.yml`. Azure template validation, one/two-replica synthetic Table and existing-account cross-RG runtime verification passed. The [af-opencode recovery](../plans/af-opencode-production-recovery-20261120/evidence.md) completed scoped Table/one cutover, Sol/Luna inference, settlement, restart persistence and public readiness. Production remains `stateBackend: table` with `maxReplicas: 1` and the original small resource shape. Use the [reviewed maintenance procedure](production-deployment.md); the production workflow guard is implemented locally and awaits push.
 
 See [Azure intake operations](azure-intake.md) for the default-off, native-only
 route integration, supported translated operations and remaining enablement gates.
@@ -18,22 +18,22 @@ To verify a client base URL and API key, run `scripts/operations/test-client-con
 https://<container-app-fqdn>/openai/v1`. Set `FOUNDRY_ROUTER_API_KEY` or enter the key at the
 hidden prompt; the script checks the authenticated models endpoint.
 
-Production configuration is **Implemented** for two resources, six model pools and two shared credit accounts. Twelve real production Responses tests passed (nonstream/stream for every model), including terminal usage and exact local estimated debit reconciliation. Counters show all requests selected fs-swarm; a follow-up bounded run verified admission rejections, single-pool nonstream/stream settlement and observable failure-state with both test dispatches served by the pool's fs-openclaw backend. Live upstream 429/5xx failover and remaining-pool fs-openclaw coverage remain unverified. Production uses memory/one; Table cut-over remains pending. See [configuration](../plans/production-foundry/evidence.md), [inference evidence](../plans/production-inference/evidence.md) and [failure/admission evidence](../plans/production-failure-admission/evidence.md). Starting estimates are not Azure balances and reset on memory-process restart.
+Historical production configuration was **Implemented** for two resources, six model pools and two shared credit accounts. Twelve real production Responses tests passed (nonstream/stream for every model), including terminal usage and exact local estimated debit reconciliation. Counters show all requests selected fs-swarm; a follow-up bounded run verified admission rejections, single-pool nonstream/stream settlement and observable failure-state with both test dispatches served by the pool's fs-openclaw backend. Live upstream 429/5xx failover and remaining-pool fs-openclaw coverage remain unverified. That historical rollout used memory/one; the current Table recovery is linked above. See [configuration](../plans/production-foundry/evidence.md), [inference evidence](../plans/production-inference/evidence.md) and [failure/admission evidence](../plans/production-failure-admission/evidence.md). Starting estimates are not Azure balances and reset on memory-process restart.
 
 Real non-streaming and streaming Responses verification is **Implemented** for both selected test models through the dedicated memory/one app. Azure v1 routing and nested terminal usage reconciliation were corrected after initial upstream 404s. Both streams completed and local test-price debits matched usage with zero inflight reservations. See [inference evidence](../plans/foundry-inference/evidence.md). This does not establish embeddings, real traffic failover, Table-backed real inference or authoritative Azure cost reconciliation.
 
 A dedicated real-resource test backend is **Implemented** and configuration-ready for both operator-selected deployments. Secrets use a separate vault prefix with generated client/admin keys; local per-backend pricing/credit inputs are explicitly test-only estimates. Health/model discovery checks do not prove provider reachability or inference compatibility. See [test backend evidence](../plans/foundry-test-backend/evidence.md).
 
-Existing-account cross-RG synthetic Table runtime is **Implemented** and verified: table-scoped managed identity, idempotent redeployment, checked parent-setting preservation and restart persistence passed. See [cross-RG evidence](../plans/table-existing-cross-rg/evidence.md). Real inference/provider traffic and production cut-over remain unverified; production stays memory/one.
+Existing-account cross-RG synthetic Table runtime is **Implemented** and verified: table-scoped managed identity, idempotent redeployment, checked parent-setting preservation and restart persistence passed. See [cross-RG evidence](../plans/table-existing-cross-rg/evidence.md). That synthetic run did not establish real inference; the current scoped Table production acceptance is linked above.
 
-Two-replica synthetic Table verification is **Implemented** in the isolated test app: replica-targeted managed-identity reservation checks, shared app diagnostics and individual container restart persistence passed. Production remains memory-backed with one replica until cut-over requirements are fulfilled. This evidence does not cover real inference, provider quota admission traffic or metrics aggregation. See [two-replica evidence](../plans/table-two-replica/evidence.md).
+Two-replica synthetic Table verification is **Implemented** in the isolated test app: replica-targeted managed-identity reservation checks, shared app diagnostics and individual container restart persistence passed. Production now uses Table with one replica; this earlier synthetic test did not qualify production scale-out. This evidence does not cover real inference, provider quota admission traffic or metrics aggregation. See [two-replica evidence](../plans/table-two-replica/evidence.md).
 
-Target Consumption settings are 0.25 vCPU, 0.5 GiB memory, and minimum replicas 0. `stateBackend` defaults to `memory`; `table` mode uses the configured HTTPS endpoint and table names with a user-assigned managed identity. Table-mode readiness requires every unique routable metered credit-group balance row and health-table reachability. Startup sync retries failed initialization when routing calls sync again; storage failures fail closed. Scale-to-zero startup latency is expected. Connection-pool/keep-alive/HTTP/2 tuning and graceful shutdown draining are implemented. Do not add always-on infrastructure, API Management, Front Door, Kubernetes, Redis, SQL, or other services without a concrete requirement.
+Generic template defaults are 0.25 vCPU, 0.5 GiB memory and minimum replicas 0; the current production recovery retains minimum replicas 1. Final large-request sizing and hosting policy remain pending. `stateBackend` defaults to `memory`; `table` mode uses the configured HTTPS endpoint and table names with a user-assigned managed identity. Table-mode readiness requires every unique routable metered credit-group balance row and health-table reachability. Startup sync retries failed initialization when routing calls sync again; storage failures fail closed. Scale-to-zero startup latency is expected. Connection-pool/keep-alive/HTTP/2 tuning and graceful shutdown draining are implemented. Do not add always-on infrastructure, API Management, Front Door, Kubernetes, Redis, SQL, or other services without a concrete requirement.
 
-Shared-resource credit and production configuration are **Implemented** with twelve backends, six pools and two accounts. Production pool inference through fs-swarm passed; fs-openclaw and Table-backed production inference remain unverified.
-See [shared-credit operations and migration](shared-resource-credit.md). Production remains memory/one.
+The historical shared-credit rollout implemented twelve backends, six pools and two accounts. Its pool inference through fs-swarm passed; its evidence did not qualify Table production inference. The current scoped af-opencode Table recovery is linked above.
+See [shared-credit operations and migration](shared-resource-credit.md). Current production uses Table/one.
 
-Production cut-over requires reconciled starting balances, deployment in table mode with one replica, a green readiness check, and draining all memory-backed revisions before raising the replica count. In-memory state is not migrated. Rollback is to `memory` with one replica; retain Table data.
+The completed scoped cutover verified reconciled starting balances, Table/one readiness and absence of old memory workers. An earlier transition briefly observed an old memory worker alongside Table; the failure and subsequent drain are preserved in the recovery evidence. Retain the canonical Table ledger for any repair or rollback. Never reseed it or revive stale memory balances. Scale-out requires the remaining capacity, provider and observability gates.
 
 Logical model aliases roll out through validated configuration and the normal
 drain/restart procedure; in-flight requests settle against their captured canonical
@@ -56,7 +56,7 @@ Memory-mode Azure validation and a single-replica synthetic baseline deployment 
 
 ## Reconciliation
 
-One-replica synthetic Table runtime verification is **Implemented**: token-only managed-identity readiness, independent adapter accounting and restart persistence passed. Two-replica synthetic checks also passed. Production stays memory/one; Table-backed real inference and remaining cut-over gates are pending. See [Table runtime evidence](../plans/table-runtime-validation/evidence.md).
+One-replica synthetic Table runtime verification is **Implemented**: token-only managed-identity readiness, independent adapter accounting and restart persistence passed. Two-replica synthetic checks also passed. Current production Table/one Sol/Luna inference and restart persistence are verified separately; scaling remains pending. See [Table runtime evidence](../plans/table-runtime-validation/evidence.md).
 
 The Bicep typing foundation, identity/observability and environment/router modules are **Implemented**; the public flat parameter interface remains compatible. Use Bicep 0.47.16 or newer (minimum verified version). Direct internal module callers supply sealed config objects and preserve access-grant dependencies. See [typing evidence](../plans/bicep-typing/evidence.md), [module extraction evidence](../plans/bicep-module-extraction/evidence.md), [container module evidence](../plans/bicep-container-modules/evidence.md) and the infrastructure guide.
 
@@ -99,7 +99,7 @@ Fail over an unavailable backend, cooldown 429 and repeated 5xx failures, return
 
 ## Opt-in Table quota operations
 
-**Implemented** and locally verified; production remains memory/one. Shared quota uses a
+**Implemented** and locally verified; production uses Table credit/health with one replica and empty local quota limits. Shared quota uses a
 separate Table and identity permissions, independently of credit/health state. Provisioning,
 Azure clocks, actual provider admission, deployed metrics and rollout overlap require
 separate acceptance evidence before scale-out. Do not enable Table quota by assuming

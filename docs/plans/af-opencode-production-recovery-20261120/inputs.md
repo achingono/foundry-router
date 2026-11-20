@@ -1,0 +1,9 @@
+# af-opencode production recovery inputs
+
+User expressly directed use of af-opencode for now and specified USD70 credit with reset day21. Treat this as the configured monthly router allocation, not an authoritative Azure balance. The user corrected the initialization direction: full Azure credit isUSD70; apply the existing headroom policy. Initialize the local allocation at70 and inherit the current Azure reserve policy maxUSD10/5% (USD10 held, USD60available before usage). Historical unknownUSD1 and retained G1USD0.01792 stay separately retained in acceptance accounting; no additional deduction from this user-directed allocation.
+
+Discovered af-opencode-agents is in the same Visual Studio Professional Subscription as production, Enabled with spendingLimit On. Existing deployments: gpt-6.1-sol, gpt-6-luna, gpt-6-astra, gpt-6.1-terra and MAI-Image-2.6, all Succeeded. Live billing periods confirm October21–November20. Existing G1 credentials match both current account keys in memory; no key printed, persisted or rotated.
+
+Current production remains sole Table revision table-20261120-c1, public DENY, original image/min1max1, four original conservative ledgers, old maintenance model/price refs and retry0. Failed four-case Azure G2 batch is consumed. Its separately accepted process/financial diagnostic proves no surviving processes and unchanged four-group finances. Old continuation has11consumed exec sessions and fixed expiry22:07UTC; no expired stage may be replayed. Alternative OpenRouter/OpenCode recovery was superseded before live effects.
+
+Aggregate authorized new test ceilingUSD0.10, retained G1USD0.01792 + failed G2USD0.00896 =USD0.02688. New four-case Sol/Luna allowance must be computed from existing production configured prices and remain withinUSD0.07312. Historical unknownUSD1 separate. G1’s existing two separate test accounts are synthetic financial baselines, not production credit allocations.

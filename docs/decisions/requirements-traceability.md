@@ -81,10 +81,10 @@ limitations; no production rollout or cross-restart persistence is claimed.
 | Combined cross-model capacity, group cycles/reservations, immutable ownership and legacy defaults | `credit.py`, `state/table.py` | Shared-credit unit tests; Azurite cross-model contention/settlement/restart test |
 | Typed finalization failure; no second egress after failed release; independent quota/telemetry cleanup | `routing/`, `forwarding/`, `api/common.py` | Failover, cancellation, streaming and settlement-failure regressions |
 | Unique routable-group readiness, canonical admin/metric views and reconciliation counts | `api/routes/`, `metrics/`, `reconciliation/`, `main.py` | Shared-credit diagnostics/readiness/reconciliation tests |
-| Complete canonical actual debit/recovery visibility, idempotent same-transaction counters and legacy Table compatibility | Implemented; production memory counters deployed, Table locally verified | `tests/unit/test_credit_accounting_correction.py`; [correction gates/rollout evidence](../plans/credit-accounting-correction/evidence.md) |
+| Complete canonical actual debit/recovery visibility, idempotent same-transaction counters and legacy Table compatibility | Implemented; scoped production Table debit/restart continuity verified | `tests/unit/test_credit_accounting_correction.py`; [correction gates/rollout evidence](../plans/credit-accounting-correction/evidence.md) |
 | Explicit cached-input price and validated provider subset; full-price admission and safe malformed-cache fallback | Implemented and deployed in production; nonzero-cache inference unverified | `tests/unit/test_credit_accounting_correction.py`; [correction gates/rollout evidence](../plans/credit-accounting-correction/evidence.md) |
 | Drained writers and explicit starting estimates; no implicit partition sum/migration | [operations](../operations/shared-resource-credit.md) | [verification evidence](../plans/shared-resource-credit/evidence.md) |
-| Twelve deployments/six pools/two production credits without placeholder deployment | Implemented (production configuration and fs-swarm pool inference) | [Production inference](../plans/production-inference/evidence.md); single-pool admission/settlement with fs-openclaw-served dispatches in [failure/admission evidence](../plans/production-failure-admission/evidence.md); remaining-pool coverage, live failover and Table cut-over pending |
+| Twelve deployments/six pools/two production credits without placeholder deployment | Implemented (production configuration and fs-swarm pool inference) | [Production inference](../plans/production-inference/evidence.md); single-pool admission/settlement with fs-openclaw-served dispatches in [failure/admission evidence](../plans/production-failure-admission/evidence.md); remaining-pool coverage and live failover remain unverified; [current scoped Table recovery](../plans/af-opencode-production-recovery-20261120/evidence.md) is verified separately |
 | Independent-review financial recovery: conservative legacy expiry, durable intent and dual ETag settlement | `credit.py`, `state/table.py`, `state/azure.py` | `tests/unit/test_credit_recovery.py`; real Azurite intent/recovery race |
 | Ambiguous admission hard-stop, metering-aware serialized publication and bounded same-ID ownership | `credit.py`, `state/table.py` | Commit-then-timeout/no-egress, metering-flip, interleaving, incomplete discovery and ownership-limit fault tests |
 | Context close cannot suppress financial cleanup; repeated cancellation and bounded timeout join | `cleanup.py`, `forwarding/` | Close-error, repeated-cancel, timeout and non-cooperative bounded-tracking fault tests |
@@ -236,7 +236,7 @@ F3 was implemented as a `/health/ready` diagnostic rather than a fail-fast confi
 
 ## Phase 11 Distributed State Wiring Traceability (Partially implemented)
 
-Production configuration and cross-subscription registry pull are **Implemented**: six pools, 12 deployments and two credit groups; memory/one. [Production inference](../plans/production-inference/evidence.md) passed nonstream/stream for all pools through fs-swarm. Single-pool admission/settlement passed with fs-openclaw-served dispatches; remaining-pool coverage, live upstream 429/5xx failover and Table cut-over remain pending.
+Historical production configuration and cross-subscription registry pull were **Implemented** with six pools,12deployments and two credit groups in memory/one. [Production inference](../plans/production-inference/evidence.md) passed nonstream/stream for all pools through fs-swarm. Single-pool admission/settlement passed with fs-openclaw-served dispatches; remaining-pool coverage and live upstream429/5xx failover remain unverified. Current scoped Table cutover is recorded in the af-opencode recovery evidence.
 
 Azure Responses v1 deployment substitution, bounded SSE usage inspection and nested terminal usage settlement are **Implemented** and verified by [real inference evidence](../plans/foundry-inference/evidence.md). Embeddings remains deployment-scoped; real embeddings and provider failure traffic remain unverified.
 
@@ -253,7 +253,7 @@ Azure Responses v1 deployment substitution, bounded SSE usage inspection and nes
 | Azure template validation and one-replica synthetic Table runtime | Implemented | `infra/`, `pyproject.toml`, state adapters | [Table runtime evidence](../plans/table-runtime-validation/evidence.md); token-only readiness and restart persistence verified |
 | Two-replica synthetic deployment and individual container restart persistence | Implemented | Isolated Table test app | [Two-replica evidence](../plans/table-two-replica/evidence.md); real inference/provider admission traffic not tested |
 | Existing-account cross-RG synthetic runtime | Implemented | Existing-account module and isolated test app | [Cross-RG evidence](../plans/table-existing-cross-rg/evidence.md); scoped token access, redeployment and restart persistence |
-| Production cut-over | Planned | `infra/`, operations | Reconciled starting balances, real traffic verification and explicit cut-over runbook remain pending; production memory/one |
+| Production core Table cut-over | Implemented and deployed, scoped acceptance | `infra/`, operations | [af-opencode recovery](../plans/af-opencode-production-recovery-20261120/evidence.md): reconciled five accounts, Sol/Luna streaming/non-streaming, restart persistence and readiness; Table/one, scaling pending |
 | Multi-worker metrics aggregation via multiprocess mode or OpenTelemetry | Planned | `src/foundry_router/metrics/` | Single-process Prometheus implemented; multiprocess planned |
 
 ## Memory Rollout Configuration
@@ -314,7 +314,7 @@ Signed enablement remains **Partially implemented** pending resource and live ga
 | Full-group atomic quota across workers, independent of credit | Implemented locally | `state/quota.py`, `ratelimit.py` | `test_table_quota.py`, `test_azurite_quota.py` |
 | Durable per-attempt failover and conservative cancellation settlement | Implemented locally | Routing/API/forwarding view | `test_table_quota_integration.py`, lifecycle regressions |
 | Fail-closed bounds, policy changes, clocks and identity-only startup | Implemented locally | Config/state/main | [Plan evidence](../plans/distributed-quota-accounting/evidence.md) |
-| Deployed multi-replica provider admission and clock guarantees | Planned | Rollout acceptance | Production remains memory/one |
+| Deployed multi-replica provider admission and clock guarantees | Planned | Rollout acceptance | Production uses Table/one; this multi-worker gate remains pending |
 
 ## Metrics aggregation
 
@@ -322,7 +322,7 @@ Signed enablement remains **Partially implemented** pending resource and live ga
 | --- | --- | --- | --- |
 | Central multi-worker/replica cumulative identities and histograms | Implemented locally | `metrics/otlp.py` | `test_otlp_metrics.py`, actual `test_otlp_processes.py` |
 | Endpoint/auth bounds, partial acknowledgements, failure isolation and teardown | Implemented locally | Config/metrics/main | [Metrics evidence](../plans/metrics-aggregation/evidence.md) |
-| Actual deployed collector and restart/rollout acceptance | Planned | Operations deployment | Production remains memory/one |
+| Actual deployed collector and restart/rollout acceptance | Planned | Operations deployment | Production uses Table/one; this multi-worker gate remains pending |
 
 | Stateless Google compatible text signature output normalization | Implemented locally; exact live acceptance pending | `api/adapters/google_ai_studio.py`, generic identity output hooks | `tests/unit/test_google_stateless_signature.py`; immutable wire fixtures unchanged |
 
@@ -349,7 +349,7 @@ provider boundary. `tests/unit/test_opencode_google.py` and
 `tests/integration/test_opencode_google_integration.py` verify raw-root/model
 confinement, Bearer-only auth, native paths, thought-inclusive settlement,
 pre-admission rejections, single-shot failures and no partial-stream failover.
-Production remains memory/one on the existing release until live gates pass.
+This provider-specific live gate remains separate from the current scoped Table/one af-opencode recovery.
 
 ### OpenCode Anthropic nonstream text and five-model rollout
 

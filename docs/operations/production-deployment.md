@@ -1,6 +1,6 @@
 # Production deployment
 
-Automatic production deployment is **disabled**. A production dispatch of `deploy.yml` fails explicitly before image build, Azure login, infrastructure deployment or inference. The old sample parameters cannot preserve the accepted Table ledger, immutable Key Vault references and existing resource configuration. Push-to-staging behavior is unchanged.
+The automatic production deployment guard is **implemented locally and pending push**. In the updated `deploy.yml`, a production dispatch fails explicitly before image build, Azure login, infrastructure deployment or inference. The old sample parameters cannot preserve the accepted Table ledger, immutable Key Vault references and existing resource configuration. Push-to-staging behavior is unchanged.
 
 Production releases use a separately reviewed maintenance operation. The [current deployment evidence](../plans/completion-recovery-20261120/deployment-progress.md) identifies the accepted stage and remaining gates; an implementation or successful PATCH alone is not deployment acceptance.
 

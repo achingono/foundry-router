@@ -15,7 +15,7 @@ The router is more than a load balancer. It is a model router, quota-aware failo
 - Streaming terminal usage extraction for accurate reservation settlement. **Implemented**
 - Structured explainable routing decision logging. **Implemented**
 - Persistent or externally reconciled usage/cost state via periodic reconciliation loop (`reconciliation_interval_minutes` + `InMemoryCreditStore.apply_reconciled_remaining` / `AzureTableCreditStore.apply_reconciled_remaining`). **Implemented**
-- `CreditStore`, `HealthStore`, identity-only Azure Table adapters and conditional state wiring are **Implemented**. [Synthetic one/two-replica and cross-RG Azure verification](../plans/table-existing-cross-rg/evidence.md) passed; Table-backed real inference and production cut-over remain unverified.
+- `CreditStore`, `HealthStore`, identity-only Azure Table adapters and conditional state wiring are **Implemented**. [Synthetic one/two-replica and cross-RG Azure verification](../plans/table-existing-cross-rg/evidence.md) passed; [Scoped production Table recovery](../plans/af-opencode-production-recovery-20261120/evidence.md) now verifies Sol/Luna inference, settlement and restart persistence with one replica; scaling remains unverified.
 - Liveness/readiness, structured logs and single-process Prometheus metrics are **Implemented**. Opt-in [OTLP aggregation](../plans/metrics-aggregation/evidence.md) passed local two-worker/restart verification; deployed collector acceptance remains unverified.
 - Secure credentials, IaC (Bicep), automated deployment, local mocked-backend development, and tests. **Implemented**
 
