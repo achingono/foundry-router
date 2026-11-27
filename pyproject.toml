@@ -137,6 +137,10 @@ unfixable = ["T10", "TCH", "INT", "ASYNC"]
     "PLR2004",
     "TC002",
 ]
+# The streaming pass-through is a single h11 state machine whose witness
+# evidence is produced inside the branches; splitting it would separate the
+# evidence from the branch that produces it.
+"scripts/quality/ingress_watchdog/proxy.py" = ["PLR0912"]
 "src/foundry_router/main.py" = [
     "PLW0603",
     "PLC0415",
