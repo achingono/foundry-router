@@ -33,12 +33,7 @@ Depends on complete Phase 1 acceptance and an independently reviewed exact migra
 
 ### Phase 3 — Production acceptance and exact restoration
 
-Depends on verified Phase 2 successor; reserve fresh program slots in the exact production packet.
-
-15. Restrict intake to the bound executor only. Check auth/model/admin/metrics behavior and synthetic no-egress invalid/over-cap/admission fixtures with no credit debit or provider dispatch. Use small Azure nonstream/stream calls for representative available deployments across active Azure accounts, plus bounded Anthropic nonstream and MAI image cases if their configured estimate fits remaining USD 1/16-attempt allocation. Record exclusions honestly; do not force unsupported streams or infer embeddings acceptance from Responses.
-16. Verify terminal usage settlement or MAI's approved one-image conservative charge, account counters and zero active reservations after each. Restart/persistence verification uses a quiet fence and an independently reviewed bounded operation; all four account balances/counters must survive without stale initial-seed reload. Require explicit coverage or a reviewer-approved limited acceptance scope before closing migration.
-17. Restore **exact original ingress** and verify sole healthy Table/one writer and public readiness. Subsequent public traffic can change balances. Production Table/one is a valid intermediate outcome; do not describe autoscaling as deployed here.
-18. On any failure/ambiguous mutation, retain the safest effective fence, stop new paid calls and inspect actual state read-only. Never auto-reactivate old memory, reload stale seeds, delete Table rows or refund historical debits. Recovery needs a fresh independently reviewed packet based on actual persisted/current state. If memory/one recovery is necessary, drain/freeze all Table writers first, reconcile current Table state into fresh seeds and preserve tables; old memory allocations are not a rollback artifact.
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ### Phase 4 — Azure operation payload contract and simplest safe resource architecture
 
@@ -63,13 +58,7 @@ Depends on Table/one acceptance and approved payload/resource design. Scale rema
 
 ### Phase 6 — Bounded horizontal autoscaling and final acceptance
 
-Depends on Phases 4–5, full candidate verification and independent scale packet review.
-
-30. Azure Container Apps provides horizontal autoscaling; CPU/memory sizing is a static revision change, not vertical autoscaling. Add only required typed CPU/memory and HTTP/KEDA scaling parameters, preserve single-worker entrypoint, validate supported pairs and tie scaling concurrency to measured weighted memory admission. Default migration stays max1. Initial approved target is **min1/max3**, staged max2 before max3, with finite cooldown/scale-down stabilization, existing environment reuse and no scale-to-zero until cold-start/persistence acceptance is separately covered. Benchmark-derived values must be concrete in the reviewed packet.
-31. Scale packet records static per-replica/three-replica cost estimates and a time-limited **30-minute** isolated scale exercise; stop/reduce back to one if unnecessary or unhealthy. Infrastructure spend is separate from USD 1 inference budget. Record region-specific estimates and operator's existing cost judgement; material unbounded infrastructure changes require renewed decision.
-32. Use provider-blocked/injected upstream fixtures for sustained autoscaler load, not a paid inference loop. Verify actual 1→2→3 and 3→1 transitions, replica identities and no overlapping incompatible writers, aggregate memory envelope/readiness, shared admission and counters. Then bounded small real Azure admission/settlement calls (remaining fresh slots only) demonstrate shared state on at least two actual workers; inability to target/prove both is an open gate, not inferred success from configured maxReplicas.
-33. During scale-down/restart, preserve SSE event bytes and terminate/drain correctly; no retry after output, duplicate debit, stale-seed replay or refund. Verify Table persistence, reservation cleanup/conservative recovery and real operational aggregation/alerts. Halt on unexplained 429/503, memory >70% under designed admission, false readiness, state drift or financial mismatch. Return to Table/one without resetting durable state if scale acceptance fails; reconcile ambiguous actions with a new packet.
-34. Update canonical API/configuration/architecture/operations/observability/security and [requirements traceability](../../decisions/requirements-traceability.md), including actual completed scope and remaining unknowns. Preserve other providers and USER WORK. Validate relative links, final diff/whitespace/secrets and independently review deployed claims.
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ### Verification and review required for each runtime candidate
 

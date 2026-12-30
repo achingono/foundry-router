@@ -95,40 +95,7 @@ is prescribed by this finding.
 
 ## Required gates for the later packet
 
-1. **G1 first:** attach completed current-image isolated four-case settlement and
-   actual restart evidence, with its approved liability/restoration disposition.
-   The coordinator-reported fresh baseline and all 76 runtime Python files matching
-   the immutable image are accepted as attributed inputs, not reviewer reruns.
-   See [evidence](evidence.md) and [Phase 1 verification](phase1-verification.md).
-2. **Exact cutover binding:** bind fresh source/image/configuration/secret versions,
-   tables/grants, four-account ownership, allowance/reserve/cycle values, original
-   ingress and run identity. Review the finite infrastructure diff, exclusive lock,
-   durable consume-before-mutation records and bounded failure recovery.
-3. **Quiet migration:** prove denied public intake, full intake/forwarding/background
-   drainage and repeated same-process quiet snapshots. Stop every old memory writer
-   before starting the Table successor. Verify all four rows and their zero-counter
-   lifetime baseline under the fence. Ambiguous partial initialization remains
-   fail-closed; no reset, table rotation or stale-memory rollback.
-4. **Limited production coverage approved:** two distinct active Azure accounts,
-   each nonstream plus stream, is adequate representative migration acceptance once
-   M1 closes. Allocate four fresh slots within the remaining whole-program USD 1/
-   16-attempt bounds, use current prices and at most 128 output tokens, retain unknown
-   liability, and require completed terminal usage with the expected single-group
-   debit and quiet reservations. Preserve every provider's configuration and all
-   four balances. Anthropic, MAI, embeddings and other providers need not receive
-   paid calls for this narrow gate; record exclusions explicitly.
-5. **Restart and restoration:** after the four cases, explicitly reapply deny-all
-   intake (executor-only ingress is not a quietness proof), prove drainage and stable
-   same-process post-call snapshots, and check cycle freshness before the one bounded
-   restart. Verify actual changed worker identity/count and unchanged persisted
-   balances/counters across all four accounts. Restore the exact original ingress
-   only after acceptance and verify sole healthy Table/one/public readiness. Failure
-   retains the fence and durable rows pending fresh-state reviewed recovery.
-6. **Verification:** test the new harness's precision, drift, partial-init, targeting,
-   consumption and restoration boundaries. Attach applicable repository checks and
-   independent deep/exact-packet review. Reuse the verified immutable runtime when
-   unchanged; this review does not require a new build or store implementation solely
-   to migrate state.
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ## Review limits
 

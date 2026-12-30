@@ -1,4 +1,4 @@
-"""Fixed Luna/Haiku deployment checks; isolated immutable four-slot ledger."""
+"""Historical synthetic Luna/Haiku checks; live reuse requires a new reviewed packet."""
 
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ MANIFEST = {
     "image_digest": DIGEST,
     "cases": CASES,
     "streaming_enabled": False,
+    "production_credit_groups": ["account-a", "account-b"],
     "evidence_scope": sv.EVIDENCE_SCOPE,
     "aggregate_estimate_usd": 0.00654336,
 }
@@ -57,7 +58,9 @@ def case_manifest(case: dict) -> dict:
     # Reuse the bounded case primitive's roster policy contract only. Its old
     # run ledger is never opened; this module owns the new four-slot identity.
     inherited = (
-        ["zen-staging"] if case["id"].startswith("staging-") else ["fs-openclaw", "fs-swarm"]
+        ["zen-staging"]
+        if case["id"].startswith("staging-")
+        else MANIFEST["production_credit_groups"]
     )
     return {
         "run": sv.ROSTER_RUN_ID,

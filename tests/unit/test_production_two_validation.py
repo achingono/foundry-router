@@ -32,8 +32,8 @@ def app_for(environment):
             pool["streaming_enabled"] = False
         if environment == "production":
             zen = data["credit_groups"].pop("zen-staging")
-            data["credit_groups"]["fs-openclaw"] = zen
-            data["credit_groups"]["fs-swarm"] = zen
+            data["credit_groups"]["account-a"] = zen
+            data["credit_groups"]["account-b"] = zen
         return data
 
     app._admin = admin
@@ -62,6 +62,17 @@ def test_stage_then_production_and_no_replay(tmp_path, monkeypatch):
     state = run(tmp_path, prod, "production")
     assert len(prod.calls) == 2
     assert all(e["result"]["status"] == "passed" for e in state["entries"])
+
+
+def test_legacy_manifest_without_group_binding_is_rejected(tmp_path, monkeypatch):
+    setup(tmp_path, monkeypatch)
+    manifest = dict(pv.MANIFEST)
+    manifest.pop("production_credit_groups")
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    app = app_for("staging")
+    with pytest.raises(ValueError, match="Manifest changed"):
+        run(tmp_path, app)
+    assert app.calls == []
 
 
 def test_missing_stage_blocks_production(tmp_path, monkeypatch):

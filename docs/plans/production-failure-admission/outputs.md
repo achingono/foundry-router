@@ -2,12 +2,7 @@
 
 ## Mandatory Outputs
 
-| Output | Description | Format |
-|---|---|---|
-| Admission matrix | Per-probe status/type, no-egress evidence (counter deltas + zero reservations), without bodies or secrets | Markdown table in `evidence.md` |
-| Inference settlement | `fs-swarm` non-stream/stream HTTP/completion/usage/event counts, local estimated debits, cleanup state | Markdown table in `evidence.md` |
-| Failure-state snapshot | Before/after readiness, backend health/cooldown, canonical credit groups, reconciliation staleness, metrics presence | Markdown table in `evidence.md` |
-| Remaining gates | Explicit `fs-openclaw`, live upstream 429/5xx failover (still unverified by design), Table cut-over, embeddings, authoritative cost reconciliation status | Markdown list in `evidence.md` |
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Optional Outputs
 

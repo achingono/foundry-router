@@ -9,7 +9,5 @@
 6. Record findings and scoped remediation recommendations. This investigation does not mutate production or implement a fix. Any implementation follows a separately reviewed plan and the repository verification workflow.
 
 ## Review Focus
-- Do not treat the operator's three-day chart as cycle-to-date fs-swarm usage.
-- Do not sum duplicated account balances from backend entries.
-- Preserve conservative financial settlement while exposing all actual ledger debits in diagnostics.
-- Any future memory restart requires fresh, conservative all-account seeds and drained writers; changing a seed or cycle day alone is not a historical reconciliation.
+
+Environment-specific historical details were redacted. Original operator records are retained privately.

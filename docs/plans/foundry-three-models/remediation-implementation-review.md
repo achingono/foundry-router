@@ -18,21 +18,7 @@ Fixed image accounting, cancellation/lease ownership and no-replay policy remain
 
 ## Verification and suggestion
 
-Independently ran affected adapter/PNG/lease tests: **99 passed, 1 skipped**. Independently checked exact 64KiB caBX acceptance and caBX rejection after a one-byte first IDAT carrying a partial zlib header. Coordinator reports full **2,867 passed, 90.41% coverage**, Ruff lint/format and mypy (76 sources) passed. Final Linux/amd64 built-image worker/profile evidence passed, as recorded below. SonarQube script remains absent; no successful scan is claimed.
-
-**Suggestion — canonical API/configuration text:** Earlier wording says MAI has no usage receipt, but the measured native envelope includes usage with unverified billing semantics. Static analysis cannot catch this external-evidence discrepancy. Update wording to say unverified provider usage is not interpreted as billable token usage, rather than asserting its absence. Disposition: resolved; canonical API/configuration wording now describes unverified billing semantics rather than absent usage.
-
-Production replacement must independently bind the immutable candidate, MAI-profile acceptance helper, fresh drained balances, the separate USD1 diagnostic liability exactly once, and one new MAI acceptance slot. Keep the original failed image debit and three prior text receipts. This review does not approve the draft replacement driver or public reopening.
-
-
-Reviewed source manifest SHA-256: `fb75cd33aee1387f60c6e766d47b6a2efa81a993cd4b0c575b3f26d88774eb96`. Manifest entries:
-
-- src/foundry_router/api/adapters/azure_mai.py: `182cedce7e9d52abfbd96462d6ada697ee733164a2047cfc7f4761f0ed180b6f`.
-- src/foundry_router/api/google_output_png.py: `44150c29d3dbadd68685aba5f76127a5ff5fa0f3b00c9b002788fde0d4a83ae8`.
-- src/foundry_router/api/google_output_work.py: `5ce5be068e1c4daf443a3e66efd49c23d558683c3b8b1353bf006de65593fe9d`.
-- src/foundry_router/api/google_output_png_worker.py: `02bf99c3d9338a4a1ce6021254541db6e65eb9088341bc4e6cc24447dbf08603`.
-- src/foundry_router/api/routes/openai.py: `9f97fed00c53f36c7aabd05c080e9a73d05a88713a4d04f933a84a988e4a04f5`.
-
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ## Final independent gate review
 

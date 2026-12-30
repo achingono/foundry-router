@@ -37,21 +37,7 @@ Logs under `/private/tmp/harness-*` are local-only.
 
 ## Read-only deployed-state follow-up
 
-Azure reported provisioning `Succeeded`, ready revision
-`foundry-router-staging--0000002`, the recorded `grimsugar` image tag and maximum
-one replica. Public liveness returned `alive`; readiness returned `ready: true`
-with every reported check true. Admin reported eight pools, global reserves
-USD 10 / 5%, `or-shared` override USD 0.05 / 5%, and inherited `zen-staging`
-USD 10 / 5%. Both groups had zero active reservations and zero reserved inflight.
-This establishes current quietness, not failed-case historical debit or
-uninterrupted memory continuity. The current OR estimate of 4.82 cannot
-reconstruct historical settlement. A tag read does not attest the running digest.
-
-The existing local staging admin key was used only in memory; no secret values
-were displayed. Key Vault denied an attempted read; no grant was added. A first
-admin request used the client header and received 401; the corrected
-`x-admin-key` read passed. No inference, vault write, restart, rollout, ledger
-reset or production change occurred in this follow-up.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Remaining acceptance gates
 

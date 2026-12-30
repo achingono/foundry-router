@@ -11,8 +11,8 @@
 | Accounting contract and implementation | [Shared-credit operations](../../operations/shared-resource-credit.md), credit, forwarding and metrics modules | Maintainers |
 
 ## Optional Inputs
-_Inputs that improve the phase but are not blockers._
-- Operator reports roughly $12 from Foundry metrics over October 26–29. That time window is not the verified fs-swarm billing cycle.
+
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Input Validation Checklist
 - [x] Current deployed configuration and unique credit-group balances read without inference.

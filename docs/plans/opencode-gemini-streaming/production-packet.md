@@ -20,20 +20,11 @@ Client/admin key secrets untouched (no rotation).
 
 ## Seeds and reserves
 
-- Existing groups reconciled from the drained live snapshot (zero reservations): fs-openclaw 0.0, fs-swarm 83.621184, or-shared 4.81; allowances and cycle days unchanged.
-- opencode-account: allowance 9.90, initial 9.90, cycle day 14, reserve override 0.05/5% (mirrors or-shared; global remains 10.0/5.0).
-- Projected production fingerprint: `c12d9288d1611997ae7193325721775437d7aa2d92ed1cc1809f5ae4d53c9c29` (measured from a mirror running these exact docs on ca7; subset manifest `148ae26b…` binds it).
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Promotion sequence
 
-1. Confirm old writer still the only revision and still drained (zero reservations) via replica exec.
-2. Deactivate `foundry-router-production--or-two-20261012`; verify zero active revisions/replicas.
-3. Repoint the six config secret refs to the versions above, set reserves env (or-shared + opencode overrides), update image to ca7 (single revision update; barrier Deny stays throughout).
-4. Verify new revision healthy with expected image; read admin via replica exec and confirm live fingerprint equals the projected one plus zero reservations.
-5. Add a single temporary executor-IP Allow rule; execute the five production slots; remove the Allow rule.
-6. Verify production acceptance, then remove the drain Deny rule to restore original open ingress; final readback (pools/backends/flags/seeds/reservations).
-
-No step replays consumed slots; any failure halts for a reviewed amendment.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Slot enumeration and exclusion
 

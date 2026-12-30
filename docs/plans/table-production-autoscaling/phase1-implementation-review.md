@@ -18,30 +18,13 @@ Successful execution may be accepted as **staged G1 acceptance, fenced at min1/m
 
 ## Review basis and limits
 
-- Read all 1,125 harness lines, all 845 focused-test lines, the phase-one packet, original independent plan review, relevant plan/evidence, canonical operational guidance, Docker entrypoint and owning runtime accounting/forwarding/admin boundaries. Followed the contextual scope and finding format in [the deep-review prompt](../../../.agents/prompts/deep-review.prompt.md).
-- Inspected `git status`; pre-existing source/docs/test changes are user work. Only this review file was authored. No Azure commands, network/paid requests, source edits, deployment, builds or verification-suite reruns occurred. A local `python -B` in-memory predicate check exercised the financial gap below without writing artifacts.
-- Sonar scan script is absent: **N/A, not passed**. The independent verifier owns concurrent verification. Baseline 2,887 tests/90.46%, 15 Azurite passes, 78 pinned source/build inputs and 76 matching in-image Python files are supplied coordinator evidence. Developer 56 tests/95.19% harness coverage is a reported result, not this review's rerun.
-- Supplied discovery identifies the selected test deployments with the dedicated `af-opencode-agents` Foundry resource, distinct from production resources/hosts. The old synthetic USD 100 is only a debit-delta baseline; the fresh USD 1 authorization is outside production funds. Actual resource IDs and liability evidence must be bound privately during exact review.
-
-Reviewed SHA-256 values:
-
-| File | SHA-256 |
-| --- | --- |
-| `scripts/quality/table_production_acceptance.py` | `5d7bf365f3a97eedc1bdb8da6f7ec86b5fe35c6bf5c39bcf408384cffff0bac7` |
-| `tests/unit/test_table_production_acceptance.py` | `84585e098a793c8dc51bdc8697bc33d96a3763945f90de81b6867b44945c0a91` |
-| `docs/plans/table-production-autoscaling/phase1-packet.md` | `92c1582437041303a6b071d5019fd2529a616dbb95f32e21e47338fcf8fa73b3` |
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Major
 
 ### IR-M1 — Financial continuity is not checked between paid cases
 
-- **File/Module:** `scripts/quality/table_production_acceptance.py:993–1045`, especially the new `before` snapshot at 1012 and pairwise comparison at 1041; orchestration tests at `tests/unit/test_table_production_acceptance.py:660–707`.
-- **The Issue:** Each case accepts its own fresh financial baseline without comparing it to the successor baseline or the previous case's accepted `after` state. An extra debit, replenishment, recovery, membership change or cycle rollover between those snapshots becomes the next accepted baseline. Process/environment checks do not establish financial continuity. The final drain/restart only preserves the last case's state.
-- **Why Static Analysis Missed It:** Every individual debit comparison is valid. The missing invariant spans successive operational snapshots and the run's original financial baseline.
-- **Impact:** All four cases and restart can be reported passed despite unexplained financial drift or unreserved external consumption during acceptance. This invalidates the isolated accounting/no-unexplained-drift evidence, even though it does not mutate production.
-- **Recommended Fix:** Carry the last accepted account map, initially `accounts(baseline['admin'])`. Before consuming every slot, require `unchanged(last_accounts, accounts(before['admin']))`; after successful debit verification, advance it to the accepted `after` map. Preserve the existing final drain/restart comparison. Add focused orchestration cases injecting drift after baseline/between cases, including another group's change and a cycle change; assert refusal before the next slot/dispatch. No runtime changes are needed.
-
-**Local evidence:** An in-memory check started at USD 100, accepted a USD 0.01 call, inserted an unexplained USD 0.25 debit between snapshots, and accepted another USD 0.01 call. Both existing `verify_debit` calls and final `unchanged` persistence check passed. This exercises the actual predicates; it is not a live or full-orchestration run.
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ### IR-M2 — Public diagnostics have inactivity timeouts, not total deadlines
 

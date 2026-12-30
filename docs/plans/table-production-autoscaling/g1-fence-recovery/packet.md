@@ -85,56 +85,7 @@ No actual recovery approval is authored here.
 
 ## Single-use apply and exact stage boundaries
 
-```bash
-.venv/bin/python scripts/quality/table_production_acceptance_recovery.py apply \
-  --artifact-dir "$FRESH_RECOVERY_DIRECTORY" --approval "$INDEPENDENT_RECOVERY_APPROVAL"
-```
-
-1. Hold original `execution.lock`, canonical original `recovery-program.lock`
-   and recovery-directory `execution.lock` throughout execution. Revalidate
-   original hashes, frozen helpers/new executable, current settings and wholly
-   unstarted slots. Exclusively create and fsync **original-program**
-   `recovery-consumed.json`, then own `consumed.json`, before mutation. Both link
-   the new identity/approval to the original packet, consumption, failure and
-   immutable program. Another recovery directory cannot bypass this guard.
-   Original apply is never called and remains consumed.
-2. Prove DENY403. With an existing worker require its exact original identity.
-   With no worker, consume one executor-only Allow write, observe public200
-   readiness, require sole ready old-image worker and exact original settings,
-   command, financial/cycle/legacy-counter state and no new inference request
-   counters. Persist `cold-old-baseline.json`, explicitly **not current-image
-   persistence acceptance**. Consume DENY and observe403. No further implicit
-   rebaseline is allowed.
-3. Capture the same baseline process, zero reservations/inflight and unchanged
-   accounts/counters; drain100seconds, then recheck. Append new original
-   `old-drained.json` and `stop-consumed.json`. Deactivate that old revision once.
-   Count all old replicas, including inactive draining revisions, until no
-   worker and no active revision exists. Never promote while workers remain.
-4. Revalidate the exact original template and existing approved proposal file
-   and pins. Append `update-consumed.json`; perform one template-only REST PATCH
-   via the original private owner-mode600 `@update-proposal.json` file. Preserve
-   all secretRef-only entries, resources, identity, tables, prices, aliases and
-   auth; change only the approved current image, retry0 and min1/max1. No CLI
-   update, old revision activation, Table reset or grant mutation exists.
-   Require sole ready successor, exact configuration/effective hashes, explicit
-   current debit/recovery fields initially0, unchanged original account state
-   and actual retry0. Missing current fields are never treated as legacy0.
-5. Consume executor Allow, observe200/ready, then perform exactly four original
-   cases in order. Every `before` must equal the last accepted account map,
-   initially the successor baseline. Exclusively append each **original**
-   `case-N-consumed.json` before HTTP and a linked ownership record in recovery;
-   observe HTTP/terminal numeric usage through frozen bounded dispatch helpers
-   before awaiting financial diagnostics. Require200/terminal/clean EOF, valid
-   usage and price-matched debit/counter delta within USD0.000002, unchanged
-   other groups/cycles/recovery and zero reservations. Persist accepted state
-   before another slot. Started or unknown outcomes retain the original full
-   reservation and stop all later calls; no retry or recycling.
-6. Only after four passes: consume final DENY, observe403, drain100seconds and
-   require same current worker and final state/request counters. Consume one
-   targeted revision restart. Require changed actual container identity or
-   increased restart count, changed process identity on the same approved
-   revision, local readiness/effective hashes, full preserved configuration and
-   both account/debit/recovery states unchanged. No extra inference is used.
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ## Real total deadlines and fail-closed recovery
 

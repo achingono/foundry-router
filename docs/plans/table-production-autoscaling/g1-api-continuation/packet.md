@@ -173,49 +173,7 @@ An independent reviewer supplies exactly this private approval schema:
 
 ## One-time apply
 
-```bash
-.venv/bin/python scripts/quality/table_production_acceptance_continue.py apply \
-  --artifact-dir "$FRESH_CONTINUATION_DIRECTORY" --approval "$INDEPENDENT_APPROVAL"
-```
-
-- Hold original `execution.lock`, `recovery-program.lock`, new original
-  `continuation.lock`, recovery-a execution lock and new execution lock. Recheck
-  the complete stopped prefix/configuration/evidence. Exclusively fsync original
-  `continuation-consumed.json` plus new own consumption before mutation. This
-  guard blocks a second directory. Old recovery consumption remains intact.
-- Append new `api-2025-update-consumed.json`; do not overwrite old
-  `update-consumed.json`. Issue one template-only REST PATCH, API2025-01-01,
-  via the byte-identical original `@update-proposal.json`. A failed/ambiguous
-  response stops even if some successor later appears: no mutation retry.
-- Observe sole ready current-image Table/min1/max1/single-worker successor,
-  exact configuration/pins/effective hashes/retry0/command, explicit current
-  debit/recovery fields and both account maps equal to old-drained. Current
-  missing counters are never treated as legacy0; seed/cycle/reservation/financial
-   drift stops before the first paid marker and is never repaired. Before any
-   executor Allow write, require **live public403** under the original total120-second
-   propagation deadline.404 is not accepted once the successor is ready.
-- Write executor Allow once and observe200/ready with genuine total120-second
-  propagation bounds. Four original ordered cases each consume their original
-  marker once before HTTP; preserve numeric early observation. Every before map
-  must equal last accepted finances. Require200/completed/clean SSE EOF, valid
-  max64 input/max128 output usage, configured cached pricing, debit within the
-  original slot and USD0.000002 balance/counter tolerance, unchanged other group,
-  cycles/recovery and zero reservations. No retry/failover/substitution/recycling.
-- After four passes: DENY once, observed403,100-second same-process/request/finance
-  drain and one targeted restart. Actual container identity/count and process
-  must change on the same approved revision with ready/effective configuration
-   and both persisted balances/debit/recovery counters unchanged. Recheck **live
-   public403** after restart before recording restart acceptance/results;404
-   refuses completion. No extra inference.
-
-The frozen recovery budget wrappers enforce30minutes overall,120-second public
-waits and180-second worker/readiness/replacement observation including nested
-CLI/HTTP and bounded cleanup. SIGALRM bounds synchronous helper calls with
-cleanup headroom; repeated readiness observations are not paid/mutation retries.
-Markers are exclusive, owned and fsynced; previous bytes are rechecked during
-the run. Native CLI/HTTP error details remain withheld rather than leaking raw
-body/keys; the bound correlation/status/error-code evidence identifies the prior
-failure. No keys, prompts, outputs or raw console are committed/persisted.
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ## Results and outstanding gates
 

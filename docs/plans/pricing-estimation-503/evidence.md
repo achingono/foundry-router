@@ -15,14 +15,4 @@ Production handoff and acceptance completed as recorded below. No user prompts, 
 
 ## Production outcome
 
-Independent [final packet review](packet-review.md) approved the exact script before mutation. ACR build cab promoted immutable digest `36d453f80c2fd8af990eab43f9030c3da1e0992b247aaaf742b31aff9c3bcea4` as sole healthy revision `foundry-router-production--pricing-20261029`. Production remains memory-backed, single worker and maximum one replica.
-
-Public intake denial, same-process drain and absent old replicas were verified before promotion. All four account seeds came from fresh drained remaining estimates, floored to six decimals with no refund/replenishment. All16 existing vault references were already versioned and stayed identical; one new version-pinned seed secret was written. No role grant or infrastructure resource was added.
-
-Loaded environment hashes,22backends/14pools, aliases, pricing, reserve/cycle policies and command hash matched the baseline; fresh seeds loaded exactly, debit/recovery counters started at zero and no reservations remained.
-
-The no-egress synthetic Terra acceptance sent 2,010,079 actual bytes, including2,010,000ASCII input characters and empty tools. It passed the formerly failing estimation step, then returned HTTP422 `request_estimation_unavailable` explicitly for invalid boolean max_output_tokens. Public readiness was200/ready=true. Same-process post-acceptance comparison proved all credit groups unchanged, zero debit and no active reservations. No paid inference or provider giant-input acceptance was claimed.
-
-Exact original ingress policy was restored. Final guard verified same process, sole healthy revision and public readiness200/ready=true. Public traffic may change the local estimates after restoration. The exact historical user request body is unavailable; the reproduced bound mismatch is fixed and other known request-estimation failures now receive clear422 validation responses.
-
-[Final independent review](final-review.md) approved the deployed claims and artifact reconciliation with no unresolved Critical/Major findings. Final source hashes match the built release. Relative documentation links and whitespace diff checks pass. Temporary Docker and Azurite verification services were stopped; the unrelated request-limit plan was preserved.
+Environment-specific historical details were redacted. Original operator records are retained privately.

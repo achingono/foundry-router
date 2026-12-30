@@ -145,7 +145,7 @@ Preserve consumed identities/results and require a reviewed bounded amendment
 before more inference. Current admin quietness does not establish historical
 failed-request settlement.
 
-The earlier production baseline deployed twelve backends, six pools and two credit accounts using operator inputs. All six pools passed production nonstream/stream Responses through fs-swarm with usage-matched local debit; a follow-up bounded run verified admission rejections and single-pool settlement with both dispatches served by the pool's fs-openclaw backend. The later OpenRouter rollout below expands this to fourteen backends, eight pools and three credit accounts, with fs-openclaw disabled. Production stays memory/one. Live upstream 429/5xx failover, remaining-pool coverage, authoritative reconciliation and Table cut-over remain unverified. Prices and credit values are local estimates, not authoritative balances.
+Environment-specific historical details were redacted; original operator records are retained privately.
 
 See [implementation evidence](../plans/shared-resource-credit/evidence.md).
 
@@ -161,24 +161,12 @@ For the accepted new OpenRouter staging roster, use [`gpt-6-luna-or` and `claude
 
 Pool `streaming_enabled:false` rejects Responses stream requests before quota/credit admission and provider preparation; aliases inherit the canonical pool policy. Set this only for pools qualified for nonstream use. This does not stop all intake or isolate shared account wallets.
 
-The [two-model OpenRouter production rollout](../plans/openrouter-production-two/deployment-evidence.md) is deployed: `gpt-6-luna-or` and `claude-haiku-5.5-or` accept non-streaming Responses only. The existing six Azure pools and aliases were retained; the disabled fs-openclaw group has zero allowance. Staging is stopped for the exclusive OpenRouter handoff; do not restart its stale credit allocation. Production remains memory/one. Four new staging/production checks passed; the operator controls intake reopening.
+Environment-specific historical details were redacted; original operator records are retained privately.
 
 
 ## October 29 accounting correction
 
-The [credit accounting correction](../plans/credit-accounting-correction/evidence.md)
-release is deployed in production memory/one mode. It adds complete canonical
-ledger debit/recovery counters and explicit cached-input settlement prices.
-`fs-openclaw` is enabled with operator-authorized CAD 200 allowance / CAD 180
-remaining converted conservatively to USD 142.49 / USD 128.24 at 1.4036 CAD/USD.
-The inherited reserve leaves USD 118.24 available before acceptance costs.
-Other accounts' drained remaining estimates were preserved; historical debit
-estimates were not refunded. Azure subscription billing periods verified cycle
-start days 2 for swarm and 26 for openclaw. Pricing uses documented conservative
-meter ceilings, so local estimates can exceed actual billed cost.
-Production acceptance and ingress-restoration details and limits are recorded
-in the linked evidence; Table cut-over and live nonzero-cache validation remain
-unverified.
+Environment-specific historical details were redacted; original operator records are retained privately.
 
 
 ## MAI image ceiling accounting (Implemented and deployed)

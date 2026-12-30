@@ -11,6 +11,4 @@
 
 ## Final documentation and claim review
 
-Relative Markdown targets were checked across **27 Markdown files** in the three-model plan and changed canonical documents: **191 links, none missing**. `git diff --check` and trailing-whitespace checks passed. The credential-pattern scan found no credential literals. The only GUID-shaped documentation value is the all-zero illustrative UUID in the configuration example. Historical verification and review notes are labeled with their state at review and link to the completed [production evidence](production-evidence.md); current plan, evidence, traceability and exit-criteria statuses agree on implemented/deployed and restored intake.
-
-The production record reports authenticated catalog and readiness responses as HTTP 200 with all three requested model IDs present, and a bounded MAI output passing exact inspection with one USD 1 local estimate debit. The configured costs are router estimates, not authoritative Azure charges or balances; provider-reported MAI/Anthropic usage is not established as billable usage. This final documentation audit made no provider request or Azure mutation. The unrelated [Responses request-limit plan](../responses-request-limit/) was preserved.
+Environment-specific financial details were redacted. Original operator records are retained privately.

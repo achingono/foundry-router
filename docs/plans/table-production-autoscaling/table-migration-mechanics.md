@@ -1,12 +1,6 @@
 # Production Table Migration Mechanics
 
-**Status: Read-only implementation investigation; migration remains Planned.** Inspected the
-current working tree and relevant source/tests on 2026-10-30. No Azure calls, deployments,
-inference, test runs, or runtime/script edits were performed. This note is implementation guidance
-for the future Phase 2/3 packet, not an execution approval. The coordinator's read-only discovery
-reports reusable hardened cross-RG storage (`frcrossrg261004`) and compatible isolated tables;
-those live facts were not independently checked here and do not authorize creating or changing
-anything now.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Recommendation
 

@@ -17,6 +17,7 @@ from azure.core.exceptions import AzureError
 from azure.identity.aio import AzureCliCredential
 
 from foundry_router.config.cost_management import CostGroupConfig
+from foundry_router.credit_groups import validate_credit_group
 from foundry_router.reconciliation.azure_cost import AzureCostManagementProvider
 from foundry_router.reconciliation.cost_types import CostEvidenceError
 from foundry_router.reconciliation.exchange_rate import rate_metadata
@@ -24,7 +25,8 @@ from foundry_router.reconciliation.exchange_rate import rate_metadata
 ROOT = Path(__file__).resolve().parents[2]
 INPUTS = ROOT / "infra/production-inputs.local.json"
 RESULTS = ROOT / "docs/plans/azure-cost-live-verification/results.json"
-GROUPS = ("fs-openclaw", "fs-swarm")
+GROUP_COUNT = 2
+MAX_GROUP_BYTES = 128
 MAX_BYTES = 65536
 METADATA_SECONDS = 15
 MAX_CYCLE_DAY = 28
@@ -64,21 +66,29 @@ def bounded_metadata(command):
 
 def prepare_settings(inputs, discover=bounded_metadata):
     resources = inputs.get("resources") if isinstance(inputs, dict) else None
-    if not isinstance(resources, dict) or len(resources) != len(GROUPS):
+    if not isinstance(resources, dict) or len(resources) != GROUP_COUNT:
         raise CostEvidenceError("operator_mapping_invalid")
     by_group = {}
     for name, item in resources.items():
         if (
             not isinstance(name, str)
             or not isinstance(item, dict)
-            or item.get("credit_group") not in GROUPS
+            or not isinstance(item.get("credit_group"), str)
             or item["credit_group"] in by_group
         ):
             raise CostEvidenceError("operator_mapping_invalid")
-        by_group[item["credit_group"]] = (name, item)
+        try:
+            group = validate_credit_group(item["credit_group"])
+            group_bytes = len(group.encode("utf-8"))
+        except (UnicodeError, ValueError) as exc:
+            raise CostEvidenceError("operator_mapping_invalid") from exc
+        if group_bytes > MAX_GROUP_BYTES:
+            raise CostEvidenceError("operator_mapping_invalid")
+        by_group[group] = (name, item)
+    groups = tuple(sorted(by_group))
     configs, days, allowances = {}, {}, {}
     # Validate every supplied scope and policy before any external discovery.
-    for group in GROUPS:
+    for group in groups:
         name, item = by_group[group]
         if not isinstance(item, dict) or item.get("credit_group") != group:
             raise CostEvidenceError("operator_mapping_invalid")
@@ -97,7 +107,7 @@ def prepare_settings(inputs, discover=bounded_metadata):
         resource = scope + "/providers/Microsoft.CognitiveServices/accounts/" + name
         configs[group] = CostGroupConfig(scope=scope, resource_ids=(resource,))
         days[group], allowances[group] = day, float(allowance)
-    for group in GROUPS:
+    for group in groups:
         name, item = by_group[group]
         metadata = discover(
             [

@@ -29,8 +29,4 @@ These notes clarify the approved design and should be checked during implementat
 
 ## Gates assessed
 
-The plan requires one implementation writer, meaningful focused tests followed by full unit/integration coverage of at least 80%, Ruff lint/format, mypy, applicable Azurite and Docker/health checks, documentation/link/secret/status checks and independent contextual deep review. The SonarQube script is absent, correctly recorded as not applicable rather than passed.
-
-The scope retains authenticated diagnostics, shared-credit ownership, conservative missing-usage/recovery settlement, bounded retries and no retry/failover after meaningful SSE output. Canonical shared counters are not added to per-worker OTLP exports; duplicate Table-worker views must not be summed.
-
-Before live changes, establish fs-openclaw allowance and current remaining USD plus exact cached-input rates from operator/provider evidence. Preserve the verified cycle dates and all other account estimates through the planned drained handoff. A provider query with delayed/incomplete costs cannot alone establish a safe fresh balance. Independently review exact image/config pins, barrier/drain evidence and acceptance before deployment. New health/admin acceptance must not be reported as verified inference.
+Environment-specific historical details were redacted. Original operator records are retained privately.

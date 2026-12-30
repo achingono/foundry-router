@@ -4,9 +4,7 @@ Date: 2026-10-12. Status: **Harness implemented; existing staging deployment ret
 
 ## Scope and reviews
 
-User authorized proceeding without DeepSeek and confirmed staging. DeepSeek was excluded from these validation requests; its existing staging configuration remains. No production change, vault write, rollout, restart, grant or new resource occurred. MiMo/Spark pools were already deployed on ready revision `foundry-router-staging--0000002`, with the recorded image tag and maxReplicas1. The fresh preflight returned ready,8pools,global reserves10/5,OR override0.05/5,Zen inherited10/5,and both groups quiet.
-
-Independent [plan and implementation reviews](review.md) approved the initial two-case identity and the final timeout amendment. Old ledgers/results remain unchanged. The five-manifest configured-price estimate is USD0.00608256 within the existing USD0.01 allowance; abandoned allocations are not refunded. This is a local estimate,not provider billing.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Verification
 

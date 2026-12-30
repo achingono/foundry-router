@@ -43,23 +43,7 @@ read-only prepare, execution evidence, staging and incremental commits.
 
 ## Dedicated test liability / S2
 
-Prepare resolves production backend configuration silently, refuses any selected
-test host present in that configuration, and binds each test host to exactly one
-discovered Cognitive Services management resource endpoint. Apply repeats this
-check. An unresolved or overlapping mapping stops before mutation.
-
-Coordinator read-only discovery reports both selected deployments belong to a
-dedicated resource outside production's configured inference hosts. This is a
-handoff observation, not developer-run Azure evidence; `prepared.json` must
-rediscover and bind it. The fresh exclusive USD 1 program is independent test
-liability, **not a second allocation of production funds**. The historical
-synthetic USD 100 seed stays unchanged and is only a debit-delta baseline, not
-an Azure wallet. Neither deployment covers production's active Azure accounts;
-G1 demonstrates current-image isolated Table settlement/persistence only.
-
-The independent reviewer must explicitly approve this concrete disjoint-resource
-disposition. Shared resources are refused; this harness cannot deduct production
-migration allocations or authorize additional liability.
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ## Exact operations / M1
 

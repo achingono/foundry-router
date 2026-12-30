@@ -33,4 +33,4 @@ No additional actionable code suggestions were found within this change's scope.
 
 ## Remaining gates
 
-This review does not approve an unprovided live packet or assert deployed behavior. Resolve and bind exact cached-input rates and the user-supplied fs-openclaw allowance/remaining amounts with their currency conversion evidence. Independently review the immutable release/config pins, drained all-account memory handoff, old-writer exclusion and bounded acceptance procedure before mutation. Preserve the verified cycle dates and record actual production outcome separately. The current evidence index/exit checklist should be updated by the coordinator as each gate actually closes.
+Environment-specific historical details were redacted. Original operator records are retained privately.

@@ -148,17 +148,7 @@ not establish Table-backed real inference. Follow the existing
 
 ### 4a. Pre-cut-over verification in the test topology
 
-Verify Table-backed real nonstreaming/streaming inference, usage settlement, reservation
-cleanup and provider failure/admission behavior for the intended deployment. The independently
-reviewed [isolated Table inference plan](../table-real-inference/index.md) prepares four
-bounded Azure cases. Preparation, independent review and ARM validation passed; concrete
-deployment was explicitly approved and completed. Binding/readiness passed, but the first
-nonstream case returned 503 with an active reservation and the second has an ambiguous
-started entry; streaming/restart withheld, no replay. Record exact
-scope and failures. Close fs-openclaw inference/provider gaps with bounded verification
-before admitting that backend to the cut-over scope. For Google inclusion, require selected
-operation evidence and quota configuration from 2a/2b. Google catalog completion and deferred
-media do not block a separately scoped Azure-only cut-over.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ### 4b. Recorded go decision and balances
 
@@ -177,33 +167,11 @@ not permission to scale out.
 
 ### 4d. Production verification and rollback gate
 
-Verify bounded real traffic, exact backend attribution including fs-openclaw if enabled,
-usage debits, reservation cleanup and provider failure handling through the production
-topology. On a failed acceptance gate, use the documented rollback to memory/one with fresh
-estimates and pinned configuration; retain Table data and do not reactivate stale memory
-state. Successful verification completes cut-over; scale-out remains gated.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ### 4e. Live cost reconciliation adapter — independent implementation
 
-**Implemented** locally under the independently reviewed [cost reconciliation plan](../azure-cost-reconciliation/index.md),
-building on the [existing reconciliation boundary](../../operations/shared-resource-credit.md).
-Cost Management supplies delayed reported costs, not remaining promotional credit. Apply
-cycle-bound billing ceilings atomically without replenishing local debits; preserve estimates
-on unavailable/incomplete data and keep reservation cleanup independent of provider outages.
-The [bounded read-only acceptance attempt](../azure-cost-live-verification/evidence.md)
-returned no accepted ceilings; live scope/permission/query acceptance remains unverified.
-The one immutable diagnostic follow-up reached provider validation and returned a schema
-rejection, without applying balances. Preserve strict completeness/currency/membership rules.
-The [schema diagnosis](../azure-cost-schema-diagnosis/evidence.md) confirmed non-USD currency
-on the first group's otherwise structurally valid response. The independently reviewed
-[subscription currency policy](../azure-cost-currency/index.md) supports configured USD/CAD
-billing and a dated Bank of Canada daily average for conservative USD estimates. Local
-implementation is verified; the new bounded CAD acceptance returned a billing HTTP rejection; a [header-only diagnosis](../azure-cost-http-diagnosis/evidence.md)
-confirmed fs-openclaw page 1 HTTP 429 without Retry-After, and the second
-group remains unverified.
-This work can proceed before cut-over and does not block quota or metrics implementation.
-Cut-over still requires reconciled starting estimates; implementing this
-adapter is not a substitute for that operational gate.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## 5. Distributed quota and metrics — independent engineering workstreams
 

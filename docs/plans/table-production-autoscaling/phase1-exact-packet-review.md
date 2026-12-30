@@ -42,26 +42,15 @@ The artifact directory is owned by the reviewer/executor user and mode 700; `pre
 
 ### Source, transport, launch and state
 
-- Actual packet hash, helper/test hashes and all 78 source-manifest pins matched locally. Existing coordinator in-image verification covers the same 76 runtime Python files; this reviewer did not rebuild or rerun Docker.
-- The compressed command is **1,135 characters** and round-trips to the unchanged `SNAPSHOT_PROGRAM`, SHA-256 `6f4c0dbce56e78b5611c687ab1f5121c9e7cf28976b05a262190046fce1e10e2`. The updated mocked PTY test passed independently, checking command shape, exact bytes, target arguments, redaction and unique structured output. Neither 1,135 nor the test's 1,800-character bound is asserted to be an Azure platform limit.
-- Live test and production app projections matched their private bindings. Both use a single container, `Single` revision mode and max1. The test starts min0 with public HTTPS and no explicit IP restriction; production is min1/max1 memory-backed. No command/argument overrides or non-`FOUNDRY_` app environment entries were present in either binding/live resolution. In particular no `WEB_CONCURRENCY`, `UVICORN_*`, `GUNICORN_*` or other app worker override is present.
-- The prepared old process's command hash exactly matches the pinned Docker `ENTRYPOINT` argument vector, including the null-terminated `/proc` representation. That entrypoint has no worker-count/reload override. Current read-only replica enumeration found **one** test writer matching the prepared revision, container identity and restart count. Process-start ticks are supplied by the coordinator's prepared full snapshot; this reviewer did not execute another snapshot.
-- Prepared local readiness is true and two canonical accounts are quiet, with zero active reservations/inflight. Both cycle starts are `2026-10-01T00:00:00+00:00`; observed remaining estimates are USD 99.96840999999999 and USD 99.99898. Legacy debit/recovery counters are bound as zero, not reconstructed historical totals. The 100-second drain, unchanged-account checks, counter-baseline checks and corrected per-case financial chain remain in place. Current Table coordinates match resolved settings; no Table writes, resets, seeds or grants were performed by this reviewer.
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ### Credentials and resource identity / S2
 
-- Resolved pinned secrets silently through the harness's version-pinned Key Vault path. All **eight test and eight production secret pins/value hashes** matched. Effective test environment hashes matched the prepared process snapshot. Current mode/model/pricing/Table coordinates matched. No credential, raw Key Vault value, prompt or model output was printed or stored.
-- A first single-subscription account inventory resolved the dedicated test resource but could not resolve production endpoints. That incomplete check was not treated as success. Read-only inventory across **four enabled accessible subscriptions** then resolved every configured production Azure host to exactly one management resource ID.
-- Both `fs-openclaw.openai.azure.com` and `fs-openclaw.services.ai.azure.com` resolve to the **same `fs-openclaw` resource ID**. Both `fs-swarm.openai.azure.com` and `fs-swarm.services.ai.azure.com` resolve to the **same `fs-swarm` resource ID**. Production's other hosts are `opencode.ai` and `openrouter.ai`, representing preserved non-Azure providers, not additional Cognitive Services resource IDs.
-- The bound `af-opencode-agents.openai.azure.com` endpoint resolved to exactly the prepared **`af-opencode-agents` AIServices management resource ID**. Its full case-normalized ID is distinct from **both production Azure resource IDs**, not merely from their DNS names. Thus IR-S2's direct management-identity requirement is satisfied for this packet, including endpoint aliases.
-- Nonsecret SHA-256 fingerprints of the case-normalized IDs: test `d80b8475ef51f15d84bc266d2d6b0460459da156bbeafe3414f001abd4fd0e6b`; production set `30d9b377b950db10c8059f06431e56cebc4cdf8728c3fc1b32d6de4da2995961` and `f6a18660bae1996088c256d483122da0c2b0a38cc950cb85887938335944371a`. Full IDs remain private; none are invented here.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ### Cases, liability and restoration
 
-- Exactly four ordered cases: `gpt-6.1-sol` nonstream/stream, then `gpt-6-luna` nonstream/stream. Each has one selected metered backend and its bound canonical test account; aliases and alternative pool backends are absent. Current-source estimator output is USD 0.00393 per case; the conservative reservation is **USD 0.00448 each / USD 0.01792 total**. Synthetic test pricing is USD 10 input/USD 30 output per million, not an Azure price/balance assertion.
-- The fixed minimal text request has max128 output and a 64-input reservation allowance. The reviewed successor sets retries to zero; there is no case retry/substitution, no budget recycling and no post-output failover. Incomplete reasoning output or a deadline failure is a stop, not permission to enlarge the request or spend another slot.
-- The fresh **USD 1 whole-program / 16-attempt** authorization is independent liability on the dedicated resource, outside production's four account allocations. G1 consumes at most four attempts and preserves unknown reservations. Historical synthetic USD 100 rows are delta baselines only. This packet covers zero production inference accounts and no non-Azure paid calls.
-- Explicit staged completion is acceptable: successful G1 ends with the test app **deny-all fenced, min1/max1**. Exact original ingress/min0 restoration is **not completed by this script** and needs a separate reviewed cleanup transition; do not reactivate a stale revision or reset balances. Failure leaves the current restrictive state and consumed records for fresh-state recovery.
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ## Approval-file disposition and next gate
 
@@ -148,10 +137,7 @@ Independently reconstructed the actual body from freshly read live app metadata:
 
 ### Refreshed exact checks
 
-- Verified packet/source/test/document hashes and all 78 runtime/build source pins. The unchanged production image remains `sha256:36d453f80c2fd8af990eab43f9030c3da1e0992b247aaaf742b31aff9c3bcea4`.
-- Compared `e` with the independently reviewed `d` binding: app projections, image, all secret pins, models/cases/prices/reservations, Table coordinates, original quiet accounts, ingress/minimum, executor IP and dedicated resource identity are unchanged. Prepared process environment and command hashes agree with the prior verified launch. The earlier full management-ID disjointness check across four subscriptions therefore remains applicable: dedicated `af-opencode-agents` is distinct from both production Azure resources, including their endpoint aliases.
-- Fresh read-only test/production metadata matched the bound projections. Strict test enumeration found **one actual writer matching the new prepared revision/container identity/restart count**. The prepared full snapshot reports readiness and two quiet canonical accounts. Original min0 and unmodified public ingress are captured; the no-worker-overlap, same-process and quiet-state rechecks before consumption remain enabled.
-- Prior `d` remained unchanged/unconsumed. Before approval, `e` contained only its mode-600 packet in an owned mode-700 directory; its fresh program-ledger path did not exist. No consumption or paid-call record existed. This reviewer did not call prepare/apply, exec, provider inference or any Azure mutation.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ### Completed final verification
 
@@ -170,8 +156,4 @@ These are observed verifier outputs for the supplied frozen revision, not guesse
 
 ### Approved scope and private record
 
-Approve only this packet's single-use fence/drain, old-writer stop/absence proof, exact template promotion, **four sequential cases reserving USD 0.01792**, final fence/drain and one actual verified restart. The broader program ceiling remains USD 1 / 16 attempts; G1 permits four, with max128 output, zero retries and retained unknown liability. Authorization is on the dedicated test resource, outside production's four account allocations. Historical USD 100 synthetic rows remain debit-delta baselines, not funds or reset permission. No production mutation or non-Azure provider call is approved.
-
-**Staged fenced completion is explicitly accepted:** successful G1 leaves the test app deny-all fenced at min1/max1. Restoring captured original ingress/min0 and task cleanup requires a separate reviewed transition and must not be represented as completed by G1. On drift, process replacement, unexpected state or ambiguous failure, retain consumed records and the script's stop behavior; approval does not permit replay, stale reactivation, seed reset or an unreviewed repair. Min0 may scale down before apply; the same-process gate must still refuse rather than weakening the binding.
-
-Private executable approval: `/private/var/folders/yb/v29g2l750ms2bky383fkb6j00000gn/T/opencode/table-prod-g1-20261030-e/approval.json`, with the exact packet hash, reviewer session, `verdict: approved`, `m1_closed: true`, separate-liability disposition and `staged_fenced_completion_accepted: true`. Approval applies only while the harness's complete source/metadata/credential/process/financial binding checks pass. This record is authorization, not evidence of execution or production cut-over.
+Environment-specific financial details were redacted. Original operator records are retained privately.

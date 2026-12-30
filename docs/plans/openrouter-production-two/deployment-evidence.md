@@ -5,26 +5,11 @@ Final verification: October 13, 2026 (America/Toronto). The operator authorized 
 
 ## Release and topology
 
-Candidate image: `grimsugar.azurecr.io/foundry-router@sha256:ee24fc37d9198a7824937339337468a355b937a57b53c03d79b05138355c8b57`.
-ACR build `ca1` succeeded. Production revision: `foundry-router-production--or-two-20261012`.
-The six existing pools, twelve Azure backends and aliases were preserved. Two OpenRouter backends and pools were added:
-
-| Model | Deployment | Mode |
-| --- | --- | --- |
-| `gpt-6-luna-or` | `openai/gpt-6-luna` | Non-streaming Responses |
-| `claude-haiku-5.5-or` | `anthropic/claude-haiku-5.5` | Non-streaming Responses |
-
-Both pools set strict `streaming_enabled: false`. The API rejects `stream: true` before provider preparation or credit/quota admission, including aliases. A mixed-pool regression confirms that other enabled pools still stream. Admin diagnostics report the effective policy. This release adds no Zen, DeepSeek, MiMo or Spark production entries.
-
-Existing identity, environment, ingress, authentication, Azure pricing, weights and aliases were retained. Production uses memory state, one worker and a maximum of one replica. The pull registry moved to the existing grimsugar registry because the original subscription is disabled. The narrowly scoped runtime AcrPull assignment was recorded and retained for production. All eight secret references explicitly pin coherent versions; authentication was not rotated. Actual secret mappings and values remain private.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Credit and handoff
 
-The operator supplied fresh conservative values: fs-openclaw disabled, fs-swarm USD 130.66, OpenRouter USD 4.83 and OpenCode USD 10. OpenCode was not added. The disabled account's allowance and remaining credit were set to zero to prevent cycle resets replenishing it; backend memberships were preserved. fs-swarm retains its USD 210 allowance and cycle day 2, with a USD 130.66 seed. OpenRouter uses a USD 4.83 allowance and cycle day 1, with a staging seed of USD 4.82 followed by a production seed of USD 4.81 after bounded staging checks. Global reserves remain USD 10 / 5%; OpenRouter overrides them with USD 0.05 / 5%. Local credit estimates are not authoritative provider balances.
-
-Both apps were confirmed quiet before stopping their writers. After both staging checks passed, a fresh quietness read preceded deactivation of all staging revisions. Zero active revisions and replicas were verified before production started. Staging remains stopped to prevent duplicate OpenRouter allocations. The previous production writer was also confirmed stopped before rollout. The temporary staging vault grant was scoped to that vault, removed and verified absent.
-
-The first staging operational attempt stopped before mutation at a five-second admin read. An independently reviewed amendment permitted a bounded thirty-second operational read and one repeat, which succeeded. Inference bounds and the prohibition on replay were unchanged.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Acceptance
 

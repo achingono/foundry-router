@@ -112,32 +112,7 @@ failed histories, not assumptions that old app workers stopped.
 
 ## Once-only finish
 
-```bash
-.venv/bin/python scripts/quality/table_production_acceptance_finish.py apply \
-  --artifact-dir "$FRESH_FINISH_DIRECTORY" --approval "$INDEPENDENT_FINISH_APPROVAL"
-```
-
-1. Hold original execution/program/continuation, recovery execution,
-   continuation execution, new original `ready-finish.lock` and new execution
-   locks throughout. Revalidate complete source/history, actual ready topology,
-   exact process/environment/finances and live403. Exclusively fsync original
-   `ready-finish-consumed.json` plus new own consumption before mutation. Another
-   directory cannot bypass this guard; earlier consumed guards remain intact.
-2. Append original `successor-baseline.json` only if absent. Consume one
-   executor Allow write and observe200/ready under the frozen120-second total
-   deadline. There is no deployment, second stop or initialization operation.
-3. Before every original case require the same strict sole current worker,
-   unchanged configuration/pins and complete `before==last_accepted` map.
-   Exclusively append original `case-N-consumed.json` before HTTP plus linked
-   finish ownership. Use frozen minimal bodies/dispatch: one attempt per original
-   slot, max64 input/max128 output, zero retries/failover/substitution. Numeric
-   HTTP/terminal observations precede financial awaits; require200/completed/
-   clean EOF and configured cached-usage pricing. Debit must fit the original
-   reserve and balance/debit counter toleranceUSD0.000002; other groups/cycles/
-   recovery are unchanged and reservations0. Advance only after acceptance.
-4. Only after all four pass: consume DENY, prove403, drain100seconds and require
-   the same process/request counters and final financial map. Consume one
-   restart of the approved current revision.
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ## Restart observation is not acceptance
 

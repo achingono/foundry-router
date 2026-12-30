@@ -31,7 +31,7 @@ Final root and typed Bicep compilation passed. Azure template validation and wha
 
 ## First Rollout Attempt
 
-The first Bicep deployment and its rollback both reached ARM Succeeded, but the runner checked latestReadyRevisionName before ACA runtime readiness converged. Its premature assertions triggered rollback and left the temporary ingress fence in place, interrupting this client session. A subsequent live check found the fence removed and the previous image ready as revision `foundry-router-production--0000002`. No alias rollout success is claimed for that attempt. The runner now polls runtime readiness and the sole active revision separately from ARM deployment status.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Operator-directed Retry Without Ingress Changes
 
@@ -41,19 +41,11 @@ This does not prove credit continuity: old-process admissions after the snapshot
 
 ## Successful Unfenced Deployment
 
-Direct typed Bicep deployment `production-model-aliases-unfenced-20261005` reached ARM Succeeded and actual readiness on revision `foundry-router-production--0000003`. It used `infra/production-inputs.local.json` with the generated gitignored ARM parameters. The ready image has the verified digest above. Both `codex-auto-review` and `codex-auto-approve` resolve to `gpt-6.1-sol`. Memory state, maxReplicas=1, Single revision mode, managed identity and registry configuration were retained. Ingress restrictions were empty before and after; this retry performed no ingress add/remove operation.
-
-Fresh per-group remaining estimates minus existing reservations were persisted in operator inputs and a pinned Key Vault version. Loaded initial configuration matched the seed. These remain local estimates, and requests admitted after the snapshot are not migrated. Rollback must use current estimates and a new pinned version; do not reactivate stale memory state or restore the original allowance. The operator's prohibition on ingress changes remains in effect.
-
-ACR run `ca5`: **482 passed, 1 deselected**, **90.38% coverage**, Ruff check/format and Mypy passed, Docker image built, readiness/alias-catalog smoke passed. Existing GitHub CI was not rerun or claimed green. No SonarQube script exists in this repository.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Live Inference
 
-Health, client/admin authentication boundaries, catalog and exact admin alias targets passed. All six distinct Responses cases passed: canonical plus both aliases, each normal and streaming. Every case completed, reported 12 input/5 output tokens, and produced one canonical metric increment with estimated charge **USD 0.000074**. Streams included terminal completion and text-delta events; responses retained the provider model. Six-case estimated total: **USD 0.000444**.
-
-There were seven provider calls including one initial diagnostic call. The initial harness saved only an assertion failure after HTTP 200, so its usage/cost cannot be reconstructed from that artifact. A subsequent diagnostic proved completion and exact canonical debit, but exposed an invalid global zero-reservation assertion while other production traffic was active. That completed canonical result was retained rather than repeated. Another completed alias stream had matching canonical metrics but a larger total balance delta from concurrent traffic; that aggregate debit is not attributed to validation. The final two cases observed zero active reservations and exact group debits. No claim of globally quiescent accounting is made for the busy intervals.
-
-The generation limit was increased from 128 to 512 during diagnosis; later evidence showed the failure was the harness's global-reservation assumption, not truncation. Calls used synthetic inputs, store=false, a 60-second timeout and no application retries. The revised conservative seven-call output allowance remains below USD 0.05 at the configured local prices. Prompts and generated text were not retained.
+Environment-specific financial details were redacted. Original operator records are retained privately.
 
 ## Actual Approval Client
 

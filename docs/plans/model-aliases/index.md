@@ -28,26 +28,7 @@ and existing authentication, health, quota, credit, retry and stream guarantees.
 
 ## Motivating Names and Target
 
-The actual approval-service error named **`codex-auto-review`**. The user also requested
-**`codex-auto-approve`**; that is a separately configurable custom name, not a verified alternate
-name used by Codex. Both can map to the user-selected `gpt-6.1-sol` pool:
-
-```json
-{
-  "codex-auto-review": "gpt-6.1-sol",
-  "codex-auto-approve": "gpt-6.1-sol"
-}
-```
-
-This is an opt-in example for proposed `FOUNDRY_MODEL_ALIASES_JSON`, not a built-in default.
-The target must exist in loaded `FOUNDRY_MODELS_JSON`. Repository
-[production evidence](../production-inference/evidence.md) records non-streaming/streaming
-Responses success for `gpt-6.1-sol` through fs-swarm. It establishes neither present availability
-nor equivalence to Codex's specialized approval reviewer.
-
-Start later operational validation with the observed `codex-auto-review` mapping; other names
-use the same general mechanism. An alias cannot add unsupported parameters or specialized
-behavior to a target. Codex remains responsible for reviewer instructions and decisions.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## In Scope
 

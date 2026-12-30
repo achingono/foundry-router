@@ -2,15 +2,7 @@
 
 ## Required Inputs
 
-| Input | Source | Owner |
-|---|---|---|
-| Canonical contracts | [Architecture](../../architecture/index.md), [API](../../api/index.md), [configuration](../../configuration/index.md), [security](../../configuration/security.md), [routing](../../features/routing.md) | Runtime contributor |
-| Current namespace and physical mapping | [Settings](../../../src/foundry_router/config/__init__.py), [API routes](../../../src/foundry_router/api/routes/openai.py), [backend client](../../../src/foundry_router/backends/__init__.py) | Config/API contributor |
-| Admission, settlement and telemetry | [Routing](../../../src/foundry_router/routing/__init__.py), [forwarding](../../../src/foundry_router/forwarding/__init__.py), [API common](../../../src/foundry_router/api/common.py), [credit](../../../src/foundry_router/credit.py), [metrics](../../../src/foundry_router/metrics/__init__.py) | Runtime contributor |
-| Existing regressions | [Config tests](../../../tests/unit/test_config.py), [main tests](../../../tests/unit/test_main.py), [backend tests](../../../tests/unit/test_backends.py), [stream tests](../../../tests/unit/test_forwarding_stream.py), [integration](../../../tests/integration/test_full_flow.py) | Test contributor |
-| Target evidence | [Production inference](../production-inference/evidence.md) | Operator; historical fs-swarm scope only |
-| Deployment configuration | [Root Bicep](../../../infra/main.bicep), [typed adapter](../../../infra/typed.bicep), [container module](../../../infra/modules/containers/router.bicep), [infra guide](../../../infra/README.md) | Infrastructure contributor |
-| Quality requirements | [Testing](../../development/testing.md), [CI](../../../.github/workflows/ci.yml), [deep-review prompt](../../../.agents/prompts/deep-review.prompt.md) | Reviewer |
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## User-Supplied Background
 

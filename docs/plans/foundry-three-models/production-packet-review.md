@@ -8,14 +8,7 @@ Reviewer: independent `credit_plan_review` / `gpt-6-astra` session; authored nei
 
 ## Reviewed identity and evidence
 
-- Script SHA-256: `4e0272e60bab93ab8c0f7d3dae00fbbcd2b307f813cfb0c3cef30c9de5525b21`.
-- Packet SHA-256: `33bd0b494a0171ee592586012c4c5ea69cbc4993edb3f81ffc00b2a6e9b0836d`.
-- Helper SHA-256: `6f0ccb0bcda3846d899504b1b30b6a8fa1d67039188eb20f9fc0b56e23eee1ab`.
-- Mock rehearsal SHA-256: `9a28e10c82178180ad7c031e63cbe6a877827f9b100d306507aec27e478fc3c6`.
-- Source manifest digest: `f17741e265afce1c7086a4badf5a205ca5c04ea30c4bbb9162d6e22c93705dc9`.
-- Immutable image: `sha256:59d5d5e296372b059ada5abfeb9ba78582561c6c8adc5da45157c3f112bc98cd`.
-
-Independently ran the mock rehearsal: eight drift refusals passed; computed local worst-case estimate USD2.012032 is below USD2.02. Independently ran the real prepared artifact/source guards without executing `apply`: all hashes passed. Baseline app/snapshot and candidate backends/models/pricing hashes match the packet. Redacted metadata confirms five new physical backends and three pools, resulting in 22/14; Terra and MAI have both account candidates, Sonnet has only openclaw, and translated pools disable streaming.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Contextual assessment
 

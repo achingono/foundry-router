@@ -36,11 +36,7 @@ claim a measured provider bill or provider-enforced spend ceiling.
 
 ## Current read-only production binding
 
-Azure query on October 13 returned provisioning `Succeeded`, ready revision
-`foundry-router-production--or-two-20261012`, one maximum replica and the
-[recorded release image](../openrouter-production-two/deployment-evidence.md).
-Private account IDs/secret version mappings stay outside this packet.
-The new OpenCode provider is not in that running image.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Remaining inputs and gates
 

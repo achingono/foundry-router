@@ -24,37 +24,7 @@ handoff-writing action does not resume Azure operations or launch agents.
 
 ## 1. Last verified live state — refresh before action
 
-| Item | Last observed state |
-| --- | --- |
-| Production app | `foundry-router-production`, resource group `rg-foundry-router-prod-eastus` |
-| Production revision | `foundry-router-production--pricing-20261029` |
-| Production storage/scaling | **Memory**, min1/max1, 0.25 CPU / 0.5 GiB; readiness HTTP200/ready=true |
-| Original incident | Production still has no request-size override: default **2 MiB** remains; the 413 is not fixed |
-| Isolated app | `foundry-router-table-real-261008`, resource group `rg-ml-studio` |
-| Isolated current revision | `foundry-router-table-real-261008--0000003` |
-| Isolated storage/scaling | **Table**, min1/max1, current production image, retry0 |
-| Isolated worker proof | Four revisions total; one active/ready current worker; three old inactive revisions with zero workers |
-| Isolated finance | Two canonical account maps match the pre-promotion drained state; current debit/recovery fields present; zero reservations |
-| Isolated ingress | **Deny-all**, public readiness HTTP403; original ingress/min0 restoration is still outstanding |
-| Controlled inference | **Zero of the four original validation slots started** at last inspection |
-| Production suitable storage | Existing hardened `frcrossrg261004` in `rg-shared-eastus`; HTTPS-only, TLS1.2, shared keys disabled |
-| Permissions | Operator scoped table-create/role-assignment-write checks passed; production identity still needs scoped Table data grants |
-
-The test app remains always-on at min1 and incurs compute charges while paused. Do not
-claim it is cleaned up, or reopen it without the reviewed restoration procedure.
-These are historical observations, not guarantees about the next session's live state.
-Discover subscription/resource/client/principal IDs from Azure and private bindings;
-do not invent them or hard-code credentials in repository files.
-
-Immutable current image digest:
-
-```text
-sha256:36d453f80c2fd8af990eab43f9030c3da1e0992b247aaaf742b31aff9c3bcea4
-```
-
-All 76 runtime Python files inside that Linux/amd64 image matched the working source;
-78 runtime/dependency/build inputs matched its release manifest. Do not rebuild merely
-to repeat unchanged Table acceptance. Runtime changes later require a new verified image.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## 2. Why earlier runs stopped — do not repeat these mistakes
 

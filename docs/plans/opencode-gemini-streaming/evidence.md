@@ -44,11 +44,7 @@ Release bundle with full recomputable artifacts (no secrets): [release-subset/](
 
 ## Production acceptance (5/5 passed, ingress restored)
 
-The five production slots ran against live production through a temporary executor-only Allow rule (atomically swapped in for the drain Deny; mixed Allow/Deny is rejected by the platform, so the swap kept protection continuous): Flash nonstream (7in/55out, 0.000423), Flash stream (7in/76out, 0.0005805), Argon nonstream (38in/5out, 0.000252), Argon stream (38in/5out, 0.000252), Sonnet nonstream (18in/4out, 0.000112) — all HTTP 200 with exact debits. Production spent 0.0016195; opencode reads 9.8983805 with zero reservations. Existing groups untouched (0.0/83.621184/4.81). The executor rule was removed, restoring the original open ingress. Final readback: 11 pools, 17 backends, all seeds reconciled, zero active/inflight reservations everywhere. Flash, Argon (both streaming) and Sonnet (nonstream-only) are live in production on ca7. Grok/Muse remain excluded on the recorded failure.
-
-Promotion executed through all six steps of the [production packet](production-packet.md): old writer confirmed drained via replica exec (seeds 0.0/83.621184/4.81, zero reservations), old revision deactivated with zero active revisions and its replica NotRunning, six config secrets repointed to reviewed pinned versions, image updated to ca7 with the opencode reserve override, barrier Deny held throughout. New revision `foundry-router-production--0000004` is Running and ready on ca7 with 11 pools, reconciled seeds (opencode 9.90) and zero reservations.
-
-The earlier subset manifest bound a mirror-measured production fingerprint (`c12d9288…`) that did not match live (`4dd3f58f…`); production cases failed closed as designed. Two doc-invisible server resolutions explained it: live retains the codex aliases (absent from the scratch mirror env) and normalizes the vault's int allowance `210` to float `210.0`. The [corrective amendment](subset2-amendment.md) bound the live-measured value under a fresh identity with a fresh staging re-run, and subset2 acceptance passed 5/5 staging plus 5/5 production above.
+Environment-specific historical details were redacted. Original operator records are retained privately.
 
 ## Full-run outcome (halted at Grok, 5/9 passed; superseded by subset)
 
