@@ -1,4 +1,4 @@
-**Approved for implementation. No plan blockers** in [vertex-time-amendment.md](/Users/achingono/source/repos/foundry-router/docs/plans/opencode-zen-five-models/vertex-time-amendment.md).
+**Approved for implementation. No plan blockers** in [vertex-time-amendment.md](vertex-time-amendment.md).
 
 - The adapter boundary is narrow: bounded, validated `createTime`, dropped from output/state/logs; every native envelope is checked, including usage-only streams. Arbitrary unknown fields still fail.
 - Accounting is consistent: **0.100000 − 0.000018 − 0.004000 − 0.000468 = 0.095514 USD** staging. Production stays **9.90 USD**. These are local estimates.

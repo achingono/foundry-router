@@ -12,24 +12,7 @@ No subagent was delegated; the production developer remains paused.
 
 ## Known history and permitted ownership
 
-The original `e` apply consumed its outer identity and original USD 1 / 16-attempt
-program, then stopped on `Fence denial unproved`. Coordinator read-only evidence
-reports the original old Table image, actual DENY403, same old process, unchanged
-two accounts, no old-drained/stop/promotion/restart evidence and zero paid slots
-started. These are coordinator observations, not author-executed Azure evidence.
-The runner validates the precise known original packet hash, original approval,
-outer consumption, failure summary, original immutable ledger/proposal bytes,
-absence of all case/operation markers and conflicting journals, and current
-read-only configuration/pins/resource/source binding. Marker absence alone is
-not its unused-slot proof.
-
-The recovery does **not** create a new ledger, USD 1 allocation, replacement
-reservation or fresh four-call budget. It advances only the four original
-unstarted slot identities, once, retaining their USD 0.00448 each / USD 0.01792
-aggregate reservation, max128 outputs, max64 reported inputs, zero paid retries,
-two original single-backend model pools and original configured pricing. Local
-estimates and the historical synthetic USD 100 seeds are not Azure wallets.
-No production funds, calls, grants, resources or Table seeds are changed.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ## Preparation and approval
 

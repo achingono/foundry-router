@@ -511,6 +511,9 @@ Status: Implemented locally and disabled by default. Raising the request limit r
 Byte budgets reject booleans and noninteger values. Input and prepared output are covered by scratch reservations. Linux address-space limits, JSON/Base64/Unicode expansion, concurrent preparation and stream ownership all affect actual capacity. The 1 GiB wire ceiling does not establish that a configured worker can accept that size. Keep ordinary provider limits independent. Completion console observations do not require enabling OTLP; see [completion logs](../operations/completion-logs.md).
 
 
+For prerequisites, cleanup ownership and activation gates, see [Azure intake operations](../operations/azure-intake.md).
+
+
 ## Accounting currency (Implemented locally)
 
 `FOUNDRY_ACCOUNTING_CURRENCY` selects one denomination for all model prices, credit

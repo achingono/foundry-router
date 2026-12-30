@@ -12,22 +12,7 @@ actual prepare, Docker, paid calls, staging or commits were performed by the aut
 
 ## Stopped prefix, not replay
 
-Coordinator reports recovery `a` completed controlled old-image warming,
-DENY403 and stable100-second drainage, then deactivated the old revision and
-proved all old workers/active revisions absent. The consumed API2024-03-01
-template PATCH returned a correlated schema400 for unsupported
-`ContainerAppScale.cooldownPeriod` / `pollingInterval`; current metadata still
-shows the old image, unchanged template/Table/min0 and DENY with no workers.
-Zero original paid slots started. These are coordinator observations, not author
-Azure evidence, and are revalidated/bound before execution.
-
-This capsule authorizes **one distinct API2025-01-01 PATCH** with the same
-original owner-mode600 `update-proposal.json` bytes, not replay of either failed
-executor or consumed2024 operation. No field removal, CLI update, second stop,
-warming/reactivation, Table seed, role/grant/resource/pool/price change or new
-ledger is implemented. The four original slot identities and USD0.01792 aggregate
-reservation remain inside the existing USD1/16-attempt program. Historical
-synthetic seed values are not Azure wallet balances or another allocation.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ## Private evidence required before prepare
 

@@ -11,3 +11,6 @@ Optional Azure intake is disabled by default. Accept the entire application life
 Optional [completion console observations](completion-logs.md) and central OTLP aggregation require destination ingestion, loss accounting and multi-worker acceptance. Authenticated process-local metrics do not aggregate replicas. Shared Table account balances and debit counters must not be summed across workers.
 
 Use [observability](observability.md), [shared credit operations](shared-resource-credit.md) and the [infrastructure guide](../../infra/README.md) for feature-specific requirements. Local prices and balances are estimates and never establish authoritative provider credit.
+
+
+The optional [Azure intake operations](azure-intake.md) describe isolated preparation and remaining capacity gates. Experimental ingress-watchdog tooling and its focused validation remain separate from the router runtime; see the [watchdog process wiring plan](../plans/table-watchdog-process-wiring-20261101/activities.md).

@@ -771,6 +771,8 @@ and [live compatibility remediation](../plans/foundry-three-models/mai-remediati
 
 The configured limit counts wire bytes, including JSON and Base64. The configuration ceiling is 1 GiB of wire input, which is a design ceiling rather than a proven deployment capacity. Encoded translated output also has a bound and may be larger than its input. Oversized or malformed input returns an explicit validation error before provider dispatch; intake capacity and preparation availability failures return `503 router_intake_busy` or `503 router_intake_unavailable`. Credit and quota admission still run before egress. Cancellation and stream finalization retain preparation ownership through cleanup; no retry or failover occurs after meaningful streaming output.
 
+For translated preparation, a failed upstream close returns a controlled error and prevents further intake while cleanup remains uncertain. Ambiguous dispatched failures retain their local cost estimate; valid observed usage is settled when available. Prepared response metadata remains bounded and bound to the selected request and backend.
+
 The public request shapes and provider-specific capability restrictions remain in force. A larger intake setting does not enable unsupported parameters, streaming modes, generated media or provider limits. See [configuration](../configuration/index.md#optional-azure-intake-budgets) and [deployment gates](../operations/production-deployment.md).
 
 

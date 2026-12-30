@@ -101,7 +101,7 @@ missing fifth. Relative source links were validated. No runtime code changed in 
 
 ## Authorized follow-up stage, 2026-10-08
 
-The operator supplied `foundry-router-production-google-keys`, confirmed a string-array
+Environment-specific operator details were redacted; original evidence remains in ignored local records.
 of free-tier keys and authorized all available budget. Read-only Azure discovery resolved
 the secret metadata; its value is captured only into memory by the existing runner.
 This first finite stage reuses the reviewed native text/stream contracts and carries all

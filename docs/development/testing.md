@@ -17,3 +17,6 @@ indirect validation prerequisites. See [retained inputs](../plans/capture-histor
 Operator validation scripts require their local capture/prerequisite files; missing captures must
 be obtained or generated through a separately reviewed run. Removing captures does not authorize
 replaying live traffic or recreating mutable validation ledgers. Tests use temporary copies for writes.
+
+
+Experimental ingress-watchdog tooling has its own focused tests and coverage. Its historical macOS run had Linux-only skips and did not meet the 80% package-coverage gate; host/security and live validation remain open.

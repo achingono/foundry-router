@@ -1,0 +1,7 @@
+# Independent operator-sequence review
+
+Astra reviewer `/root/recovery_plan_review` approved [the execution shape](execution-shape.md), SHA256 `9caf8f1e1a75dea77be7bdd86bd8a9f63a946e0cf1f6bce64422dd119e42cd8d`, as sequence design, with no Critical/Major defect. This is not approval of unseen code or production effects.
+
+Before fencing, freeze and verify the complete path through original-reference restoration, restart and reopening, with bounded timings/connection counts and exact guarded dynamic bodies. Recheck canonical balances/residue/reset boundaries immediately before stop; any drift invalidates the seed. Validate the combined secret-definition/template PATCH explicitly, beyond the pure template-only validator. Require all old workers absent before Table startup. Keep old financial, new Table financial, and process-local request counter lifetimes distinct. Failure after initialization retains the fence and authoritative Table rows.
+
+Elapsed300seconds plus100second financial/counter quiet corroborates drain but is not independent proof of downstream delivery completion. Review approved a separate bounded read-only socket observation design: both worker TCP tables, local port8000, no connected/closing states, excluding listeners and TIME_WAIT, with exact worker identity and HTTP diagnostic connections closed. This is an observed interval, not future inactivity or proof that clients received every byte. Exact command review and calibration are separate.

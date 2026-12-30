@@ -12,13 +12,13 @@ Remaining gates are execution outcomes: runtime admission closure/drain and writ
 
 Initial verdict: **Changes required; not approved for production execution.** Preliminary structural review only, 2026-10-29. Image and prepared baseline pins were pending.
 
-Reviewed private `/private/tmp/router-pricing-503-handoff.py` (SHA-256 `c04c8905e1e507bb2df154f0729d7b487ab98c4c3eb39e105cf3f0561a5337c0`) and its snapshot helper `/private/tmp/router-local-snapshot.py` (SHA-256 `6f0ccb0bcda3846d899504b1b30b6a8fa1d67039188eb20f9fc0b56e23eee1ab`). Reviewed relevant intake deadline and reservation lifecycle code and Docker entrypoint. Private resource identifiers and credentials are intentionally omitted from this report.
+Reviewed private `operator-local evidence` (SHA-256 `c04c8905e1e507bb2df154f0729d7b487ab98c4c3eb39e105cf3f0561a5337c0`) and its snapshot helper `operator-local evidence` (SHA-256 `6f0ccb0bcda3846d899504b1b30b6a8fa1d67039188eb20f9fc0b56e23eee1ab`). Reviewed relevant intake deadline and reservation lifecycle code and Docker entrypoint. Private resource identifiers and credentials are intentionally omitted from this report.
 
 ## Findings
 
 ### Major — Snapshot authority is not subscription-pinned
 
-- **File/Module:** `/private/tmp/router-local-snapshot.py:24-30` and handoff `snapshot()`.
+- **File/Module:** `operator-local evidence` and handoff `snapshot()`.
 - **The Issue:** Mutation/readback commands in the handoff pin the subscription, but all helper CLI commands inherit the mutable CLI subscription context. Helper results carry revision/replica names, not verified resource authority.
 - **Why Static Analysis Missed It:** Correctness depends on consistency across independent operational processes and external CLI state.
 - **Impact:** Handoff accounting evidence can fail or be gathered from a different same-named app, undermining the explicit authority boundary for the final seed snapshot.
@@ -26,7 +26,7 @@ Reviewed private `/private/tmp/router-pricing-503-handoff.py` (SHA-256 `c04c8905
 
 ### Suggestion — Record actual transmitted request bytes
 
-- **File/Module:** `/private/tmp/router-pricing-503-handoff.py:163-165`.
+- **File/Module:** `operator-local evidence`.
 - **The Issue:** Acceptance sends HTTPX `json=`, but records length using default `json.dumps`, which inserts spaces. The reported count is not the actual transmitted count.
 - **Why Static Analysis Missed It:** Both serializations are valid JSON; evidence accuracy requires comparing their wire conventions.
 - **Impact:** The acceptance report misstates request size, although both bodies exceed the old bound and remain below intake.

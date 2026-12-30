@@ -14,16 +14,7 @@ The final verifier rerun for the compressed-transport hashes was reported in pro
 
 ## Exact binding
 
-Prepared artifact: `/private/var/folders/yb/v29g2l750ms2bky383fkb6j00000gn/T/opencode/table-prod-g1-20261030-c/prepared.json`.
-
-| Artifact | SHA-256 |
-| --- | --- |
-| Private `prepared.json` | `ed400ad09fa49e2d4ea7c80235fa9fddbbbfbed4f6492008e33d42da6792ce69` |
-| `scripts/quality/table_production_acceptance.py` | `35e082c537bc144a59f3ad321175deec31ef0770360ccc856e1f44bc04c97e30` |
-| `tests/unit/test_table_production_acceptance.py` | `affa20a3e2d0dbfbfb5dd7fc2cf9d0bef714f7c88bd5d680877ffbd29af3d50a` |
-| `docs/plans/table-production-autoscaling/phase1-packet.md` | `8143d2da28a55943e839cb2207c428db2ed073a39ed09af25d51bf69433c02bf` |
-
-The artifact directory is owned by the reviewer/executor user and mode 700; `prepared.json` is mode 600. It contained only `prepared.json`; the bound fresh program-ledger path did not exist. There were no consumption, stop/update/restart or paid-call artifacts. `source_binding` matched all 78 runtime/build/dependency-manifest entries and the current helper/test pins. The target is the production immutable digest `sha256:36d453f80c2fd8af990eab43f9030c3da1e0992b247aaaf742b31aff9c3bcea4`; production itself is not a mutation target. The isolated original image is `sha256:78c5d570d64eacfdcad02c8c8c21c46a4db24af2c4ce944c687a01c99410fb6a`.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ## Major finding
 
@@ -75,12 +66,7 @@ Prepared artifact: `/private/var/folders/yb/v29g2l750ms2bky383fkb6j00000gn/T/ope
 
 ### Resolved transition and refreshed exact bindings
 
-- **EP-M1 resolved:** harness lines 125–149 allow inactive draining replicas only through the explicit `allow_draining` mode; this additionally requires every revision's `active` value to be exactly false. Lines 638–656 use it only for deliberate absence polling and return only for an empty aggregate replica list. All revisions' replicas remain counted; there is no inactive-replica filtering. Normal readiness/snapshot/replacement guards remain strict. The final independent no-active-revision check at lines 991–997 remains before the update marker and mutation.
-- New targeted regressions cover active/one → multiple inactive draining revisions → inactive/empty, all-revision enumeration, persistent-drain timeout without update, unexpected active revision without update, and preserved steady-state/readiness/replacement refusal. The two no-file draining-enumeration and strict-guard tests passed when invoked independently with mocks. The complete 87-test verifier run includes the two no-promotion orchestration cases.
-- Both `c` and `d` packet hashes were checked; both directories were still owner-only mode 700 with only their mode-600 `prepared.json`. Neither bound ledger existed. All 78 source-manifest entries and new helper/test bindings matched.
-- Direct comparison showed `d` preserves `c`'s image, resource/app projections, all secret pins, cases/prices/reservations, Table coordinates, original account state, ingress/minimum, executor IP and dedicated-resource binding. Effective environment and server-command hashes in the prepared snapshot also match. The earlier direct cross-subscription resource-ID disjointness evidence therefore applies to these unchanged identities; it was not replaced by a DNS-only assertion.
-- Fresh read-only app metadata matched both `d` projections. Fresh strict test replica enumeration found one writer matching `d`'s prepared revision/container identity/restart count. The prepared full snapshot is ready with two quiet accounts and unchanged canonical financial state. No additional exec, provider request, prepare/apply or secret-value display occurred in this follow-up. These are point-in-time observations; apply's same-process and quiet-state guards remain mandatory.
-- Four cases retain **USD 0.01792 total reservation**, max128 output, zero retries and separate dedicated-resource liability. Staged success at **test min1/max1 plus deny-all ingress** is explicitly acceptable, with original ingress/min0 restoration and task cleanup deferred to a separately reviewed transition. Production remains outside the mutation scope.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ### Final verification evidence inspected
 

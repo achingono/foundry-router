@@ -10,27 +10,11 @@ M4 is resolved by the continuation-local all-revisions wrapper; M1/M2/M3 remain 
 
 ### Exact D binding
 
-Private packet: `/private/var/folders/yb/v29g2l750ms2bky383fkb6j00000gn/T/opencode/table-prod-g1-continuation-20261030-d/prepared.json`.
-
-| Artifact | Independently checked SHA-256 |
-| --- | --- |
-| D prepared packet | `b9cc205e8c3c782e4c71371e00f93ea61d2e9170de2c7d320a38ac2baa310c4b` |
-| D approval | `e6cec55ff50e1ed00b990c33a7330d4414e2654de271a51eb66bdb17fdddd59e` |
-| Continuation runner | `a2b3e20c24141528ff92560c9675eebb6289a29339bb51257ea16566724280ee` |
-| Continuation tests | `c912b9f8eaa93f1066819999cc8e19a8897d130a528ebb5b5d240708375b1191` |
-| Operational packet | `43fe06467626fbe9ceab6898b8b87966d098c9a8be3bc154ac338b8d0b669677` |
-| Prior-hashes semantic digest | `465d4ab40ac7e55ea1efe8dad15de63e2a0b0ad65c6f71908235b10f3b983e73` |
-
-D's complete prior-history, evidence, expected-account, app-projection and four-slot objects equal C's unchanged objects. All individual frozen helper/test, old-drained, ledger, proposal, rejection, envelope and response-capture hashes in the historical binding table below were revalidated for D. Full source/image provenance passed, targeting `sha256:36d453f80c2fd8af990eab43f9030c3da1e0992b247aaaf742b31aff9c3bcea4`. The stopped old image remains `sha256:78c5d570d64eacfdcad02c8c8c21c46a4db24af2c4ce944c687a01c99410fb6a`. A commit is acceptable only if these bound bytes remain unchanged.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ### Independent M4 and exact D checks
 
-- Reviewed only the M4 source/test/packet delta against the previously reviewed candidate. The wrapper injects `--all` exactly once at the local app-command boundary and preserves argument/target bindings. It is the actual instance returned to apply, so frozen inherited workers, snapshot and restart helpers also enumerate every revision. The CLI-sensitive tests model concealed inactive workers and fail before promotion or paid dispatch as appropriate. The frozen original/recovery modules are unchanged.
-- Validated D's canonical owner-only preparation, initially containing only `prepared.json`, and held original execution/program and recovery execution locks during local-history and live read-only checks. Complete original/recovery manifests matched before and after inspection; no case, restart, success or continuation-consumption marker exists. The original four slots remain unstarted with their unchanged USD0.01792 reservation inside the existing USD1/16-attempt program.
-- Ran the revised stopped preflight against actual metadata: **3 explicitly inactive revisions,0 workers, bound DENY and HTTP404**. Its complete inventory and status/classification matched D. Re-enumerated all revisions and rechecked app projection after the GET. Unlike C, D binds all three existing revisions. No old worker was activated or stopped.
-- Refreshed test/production configuration and silent secret-value hash/pin checks through frozen discovery. Configuration, model/pricing/resource mappings and proposal matched the original bindings; D's source/image and expected old-drained account maps matched. Worker absence remains deferred financial evidence: the successor must read and match both existing accounts before money.
-- Revalidated unchanged null-code ProblemDetails/evidence, the exact API2025 envelope with only the two documented read-only ingress exclusions, and validation response/reference kinds/capture hashes. Again reconstructed the raw template from the immutable original projection using verified current literal hashes; it matched the captured raw-template digest. Prior rejection/validation events remain bound coordinator-sourced captures already reviewed for C; no new event or identifier was invented, and no additional validation/what-if request was made for D.
-- Coordinator explicitly confirms previous executors exited and production writing remains paused, with private production drafts preserved. Available locks and immutable failed histories corroborate local executor ownership release. This reviewer accepts that explicit ownership acknowledgement; it did not independently inspect the private drafts or assert that locks alone prove a production-writer pause.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ### Final completed verification
 
@@ -67,34 +51,11 @@ No private `approval.json` was created. This verdict authorizes no apply, paid c
 
 ## Exact reviewed binding
 
-Private packet: `/private/var/folders/yb/v29g2l750ms2bky383fkb6j00000gn/T/opencode/table-prod-g1-continuation-20261030-c/prepared.json`.
-
-| Artifact | Independently checked SHA-256 |
-| --- | --- |
-| C prepared packet | `efdd351de448708edf79b2c120a873741b731c4709cad8ff9591cba5d8a372c8` |
-| Continuation runner | `c7068b1edb935e5497de1fbaaa303e13f21e743d0a779ecfec899f5a2981f684` |
-| Continuation tests | `d105aa96ca3c871d3d4bfcb5efec3914189ab3eef357917526fd1979d8cfbc6d` |
-| Operational packet | `6e627185ff56d8ab156237b8b69ddc1c1440cb0656ef00a6c1f4ff748a44dc9d` |
-| Frozen original helper / tests | `701cca098ce005703cc97d298adde7c7072e61ce8bf233b0f941c815ffa7e922` / `04b79e5fea57bb527dbf4015d401aff59697069dfa3c7fc2aee66851585e2a8b` |
-| Frozen recovery helper / tests | `e3c47d6c7b7634c5578032df06795d4363205804f475d58d80f4560e7c8b6f45` / `762df8cb9e932ada219c1afe6b7b709c9e2dc4438cde732bcf6a5b041ef1f887` |
-| Original old-drained | `fc91453f76cd5e0206b6f94ee444c518c887d6069be642168d4c704ac49d4901` |
-| Original ledger | `241cf9dd537a21e19aec89abf86b153af130459707af0b173668ade5b5641c8e` |
-| Original proposal | `8d27348edaac731e67129785a2a5b85c93546fbd803eebad6215a76e68646a2c` |
-| Raw-template-domain rejection capture | `6b14055a13fedd8f97f73a1ef5fe9bdaab9502767117949c12469275504bdb86` |
-| Full validation envelope | `ffc9c3e051b9b0c8fe407773899c06ad3d3fdd719defa2d7f1c8f09a7c58948a` |
-| Validation evidence | `91013a644227fa1b9ce09bf1532c0720e5b2164208fc9b0b8fc23fbe75cf555c` |
-| Validation-result capture | `eb04afb4191109c754212a6df07a8d31291ac9062d5e3c69a4fc3144da041687` |
-| What-if-result capture | `06c10fbecff0d57eec4aa1a74062af121179977b6c2a826fce75241d57505906` |
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ## Independently completed checks
 
-- Validated canonical owner-only packet/history/capture access through reviewed private-file helpers. C contained only `prepared.json`, with no approval or consumption. Held original execution/program and recovery execution locks during local-history and read-only live checks. Original/recovery manifests matched C before and after inspection. The original four slots remain unstarted and reserved at USD0.00448 each/USD0.01792 aggregate; original ledger and all failed/consumed history were preserved.
-- Recomputed complete runtime/build/image and frozen-helper/test provenance through `release()`. Current source files matched the original image manifest despite unrelated working-tree status. No source substitution or new Docker/image validation claim was made.
-- Refreshed actual test/production metadata, silently resolved secret values and compared bound hashes/pins. Original configuration, production projection, dedicated resource/model/pricing mapping and proposal checks passed. Actual test projection matched C. No secret values were printed or persisted.
-- Validated C's evidence against actual refreshed app configuration using `evidence()`. The null-code ProblemDetails capture, full envelope with only the two documented read-only ingress omissions, response/reference kinds and capture hashes matched. Sanitized captures report validation Succeeded and what-if Succeeded with one bound-app Modify and14 Ignore changes. Validation references an actual response ID; what-if is explicitly a request target, not a claimed unique Azure operation ID. Prior Activity Log provenance and the read-only validation rerun remain coordinator captures/reports; this reviewer did not independently requery that event or rerun validation/what-if.
-- Independently reconstructed the original raw template from its immutable projected representation: for every literal environment value, checked the current literal's semantic hash against the original projection before substitution. The reconstructed template equaled the current raw template, with semantic hash `e81900e1c72247d2cababa2956685cd4a9fc5992c53d3be67c47c7cbd94f800e`, matching C's rejection evidence. The earlier projected-domain capture was not overwritten or used for approval.
-- Re-read final M1/M2/M3 changes and focused tests. Stopped200 refuses; route-absent404 is confined to stopped preflight; live403 is required before executor Allow and after restart. Financial baseline, original slot consumption, clean EOF/debit checks and staged DENY/min1 completion are retained. However, the underlying revision inventory is incomplete because of M4.
-- Ran only read-only `revision list --all` and replica listings for the bound test app: **3 explicitly inactive revisions,0 active,0 unknown activity,0 workers**. C instead has `revision_names: []`. No public health request, exec, warming or inference was needed for this follow-up enumeration. C's recorded404 remains its preparation observation, not a fresh public response observed by this reviewer.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ## Completed local verification inspected
 

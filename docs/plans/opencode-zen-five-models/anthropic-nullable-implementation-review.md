@@ -1,4 +1,4 @@
-**Approve the seven fixed staging cases once. No Critical or Major findings in the changed scope.** Approval binds the [nullable release packet](/Users/achingono/source/repos/foundry-router/docs/plans/opencode-zen-five-models/release-packet.anthropic-nullable.json), its exact fourteen-case manifest, and ca6 Linux/amd64 digest `sha256:180b9d9efc0f5ccb01528ac8178ac28babae2470e991cbd34f212a22cad6d27e`.
+**Approve the seven fixed staging cases once. No Critical or Major findings in the changed scope.** Approval binds the [nullable release packet](release-packet.anthropic-nullable.json), its exact fourteen-case manifest, and ca6 Linux/amd64 digest `sha256:180b9d9efc0f5ccb01528ac8178ac28babae2470e991cbd34f212a22cad6d27e`.
 
 Nullable acceptance/rejection and cache-inclusive settlement match the amendment. Timestamp offset bounds and all three regression paths are present. Public request, policy, manifest and historical-manifest hashes reconcile. Runner5 preserves ordering, failure/no-replay behavior and the cleared handoff/replica safeguards. The full log confirms **2,718 passed; 90.23% coverage**.
 

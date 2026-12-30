@@ -20,21 +20,7 @@ execution-time guards.
 
 ## Starting state and scope
 
-Coordinator reports API2025 promotion succeeded, followed by the D checker's
-transient `Inactive revision has workers` refusal before any case or successor
-baseline artifact. The supplied ready capture has one approved active ready
-current-image Table/min1/max1/retry0 worker; three old inactive revisions have
-zero workers. Both current account maps equal original old-drained; current
-debit/recovery fields are explicitly present0 and public status403. Its full
-SHA-256 is pinned; this is historical capture evidence, **not a replacement for
-live checks** and not proof of G1 inference/persistence acceptance.
-
-The executable can perform only executor Allow, four original unused cases,
-final DENY/drain and one restart. There is no deployment/image PATCH, old stop,
-old warming/activation, role/resource/table/seed, pool/price or production
-mutation path. Original program USD1/16 attempts and original four slot
-identities/USD0.01792 reservation remain unchanged; no new ledger/allocation or
-refund is created. All balances/prices remain local estimates, not Azure wallets.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ## Read-only prepare
 

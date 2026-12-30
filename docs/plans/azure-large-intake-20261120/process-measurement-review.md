@@ -1,0 +1,5 @@
+# Independent process measurement review
+
+Astra reviewer `/root/recovery_plan_review` approved benchmark implementation of [the process measurement amendment](process-measurement-amendment.md), SHA256 `11a56f26b802594b00b9256bede82866fc7f6b910dd4bb0b3031873faad0878a`, with no Critical/Major plan findings. This is not runtime-feature or deployment approval.
+
+RAM-backed scratch and descendants must count within the worker cgroup. Both files and IPC remain bounded. Preserve real parsing, estimation and HTTPX encoding, and prove child exit before parent transport. Cancellation must retain ownership until outstanding file-I/O submissions actually finish as well as the child exits; cancelling a thread future is insufficient. Bound metadata reads without pipe/wait deadlock, enforce the restricted giant-ASCII preflight before full encoding, and never count unknown child termination as normal cleanup or capacity success. Small instrumentation/parity and process-spool smoke checks precede large probes.

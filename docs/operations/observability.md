@@ -29,7 +29,7 @@ Authenticated administrators can query `GET /admin/status` (requires `x-admin-ke
 - **Configuration snapshot**: Returns configured backends, endpoints, providers, supported operations, regions, deployments, models, weights, cycle parameters, and the separate `model_aliases` map. Supported operations are configured capabilities, not probed provider availability.
 - **Live diagnostics**: Exposes health state, cooldown remaining seconds, credit state, available credit, reserved in-flight amount, active reservation count, oldest active reservation age in seconds, and cycle boundary timestamps without disclosing secrets. Each credit group also reports its effective reserve policy and provenance (`inherited` from app-wide settings or group `override`). Table-backed diagnostics are implemented in code; Azure deployment verification remains pending.
 - **Quota diagnostics**: For configured quota groups, each backend includes its group ID, RPM/input-TPM/RPD usage and remaining budget, exhaustion state, and reset delay. Keys sharing a group show the same snapshot. These values are in-process estimates, not authoritative Google counters. Google logical model aliases (never provider model IDs substituted upstream) are used in public results and telemetry.
-- **Multi-replica support**: Deployed shared state remains **Partially implemented** until Azure validation and a two-replica deployment pass. Table provisioning, identity-only client wiring, startup selection and bounded readiness probes are implemented in the current code; production remains memory-backed with one replica.
+- **Multi-replica support**: Deployed shared state remains **Partially implemented** until Azure validation and a two-replica deployment pass. Table provisioning, identity-only client wiring, startup selection and bounded readiness probes are implemented in the current code; deployment state and replica acceptance are environment-specific.
 
 ## Reservation Lifecycle Safety (Implemented)
 
@@ -120,8 +120,7 @@ collection. Unsaved final exports remain lost/unknown, never claimed delivered.
 
 Actual local two-worker periodic collection, repeated/out-of-order snapshots and restart
 produced nine requests, $4.50 synthetic estimated cost and matching histogram/exclusion totals.
-This verifies local central aggregation semantics. Production remains memory/one until
-Table real-provider, admission, deployed collector and scale-out acceptance gates pass.
+This verifies local central aggregation semantics. Deployed collection, provider admission and scale-out require environment-specific acceptance.
 
 ## Optional completion console sink
 

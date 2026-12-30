@@ -1,0 +1,5 @@
+# Independent pure-helper review
+
+Astra reviewer `/root/recovery_plan_review` approved the final pure helpers after closing one Major residue finding. `verify_restored` now uses a migration-local financial projection that compares bounded residue exactly with balances, counters and cycle identity; it neither normalizes nor refunds the residue. Regressions cover unchanged permitted values, changes, negative values and values exceeding the allowed bound. The reviewer independently ran 49 focused tests successfully.
+
+Final helper SHA256: `89f8ce63dc95ff0371d81c579f570587700d02f0ad358d2c7696587c0eb52dd2`; tests SHA256: `471dbb5c6615f7b88e96d2e43ddf5fbcdae52991c17d9a70fbf8bec3961027ed`. Both remained unchanged across review. Author coverage is 100% of 164 statements, with focused Ruff/format/Mypy passing. No remaining Critical/Major finding was reported in this pure-helper scope. Actual G1 completion, current operational prerequisites and exact cutover execution review remain required; no deployment follows merely from helper approval.

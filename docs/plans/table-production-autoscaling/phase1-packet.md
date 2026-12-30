@@ -47,65 +47,7 @@ Environment-specific financial details were redacted. Original operator records 
 
 ## Exact operations / M1
 
-1. Revalidate bound source/helper, metadata, pinned secrets, model/pricing,
-   original process and quiet canonical account state. Refuse conflicting
-   replicas/active revisions. Acquire a fresh exclusive lock and create the
-   whole-program reservation ledger and irreversible execution marker **before
-   mutation**.
-2. Apply public deny-all restrictions; require public 403 and the same old
-   process through exact revision/replica/container exec. Wait intake deadline
-   plus the current client timeout (60 seconds) plus 10 seconds. Require zero
-   account reservations/inflight, unchanged balances and request counters.
-   Metrics are process-local; no nonexistent forwarding-inflight metric is
-   claimed. Readiness is checked locally. Capture the quiet old process.
-3. Consume stop operation; deactivate the old revision. Enumerate **all**
-   revisions/replicas, counting inactive draining replicas as remaining workers
-   only in this deliberate absence-observation path. Poll through that state
-   using the bounded 180-second window and individually bounded CLI calls; an
-   unexpected active revision is still refused. Prove no worker in any revision
-   and no active revision before proceeding. Deadline failure leaves the fence
-   and consumption records intact, without update or automatic recovery. Then consume
-   image promotion via a **template-only Azure REST PATCH**, not Container Apps
-   CLI update; reuse existing configuration/tables/auth, change only the
-   current immutable image, `FOUNDRY_RETRY_ATTEMPTS=0`, and min1/max1. Require
-   sole ready successor, actual effective environment hashes, unchanged
-   financial state and current debit/recovery counters. State-sync errors stop;
-   no reset or stale-writer reactivation is available.
-   The exact original template is deep-copied; every unrelated environment
-   record, secretRef-only entry, resource setting and scale rule is retained.
-   The old `revisionSuffix` is omitted so Azure generates the new suffix, as
-   permitted by the successor predicate. No secrets, identity, ingress, table
-   names or prices are patched. Before consumption, validate the allowed diff
-   and persist owner-only `update-proposal.json` plus its semantic/file hashes
-   in `update-proposal-binding.json`. After old-worker absence, recheck the
-   original template and proposal bytes before the durable update marker, then
-   pass the body to `az rest` via `@` private file, never inline configuration
-   values in command arguments. Existing successor validation remains intact.
-4. Restrict public ingress to the bound executor IPv4 only. Four slots are
-   pre-reserved inside the **entire program's** USD 1 / 16 attempt bounds; Phase
-   1 consumes at most four attempts, each with max128 output and zero retries.
-   Slot reserve is the greater of the current local estimator and a conservative
-   64-input/128-output price ceiling. Every slot has an exclusive durable marker
-   before HTTP. Unknown results retain the whole reservation; no slot recycling.
-5. Require public HTTP 200, clean terminal completion/usage and bounded SSE EOF.
-   Persist header status and numeric observation before subsequent diagnostics;
-   terminal SSE observation is persisted before awaiting more frames. Compare
-   current configured cached-input pricing, one canonical account balance/debit
-   delta (tolerance USD 0.000002), unchanged other groups/cycles/recovery counters
-   and zero reservations. Any failure stops all remaining calls, without retry.
-   Before consuming each slot, require financial equality with the last accepted
-   canonical account map, initially the successor baseline. Replenishment,
-   unexpected debit/recovery, other-group changes, membership drift and cycle
-   changes between cases all stop before the next slot or HTTP dispatch. Every
-   public diagnostic GET also has a total 60-second deadline covering headers
-   and body, not merely an inactivity timeout; trickling bytes cannot extend it.
-6. Only after all four pass: deny public intake again, prove 403, wait drainage,
-   require unchanged final accounts/counters and same sole process, durably
-   consume restart, and restart that revision once. Poll bounded read-only
-   replica metadata for a changed actual container identity or increased restart
-   count; require changed process identity, ready local diagnostics, exact
-   effective settings, and unchanged persisted account state. Transport failure
-   is not acceptance and triggers no restart retry.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ## Restoration and recovery disposition (review required)
 
@@ -183,25 +125,7 @@ unverified. Production remains memory/one; Phases 2–6 remain outside this chan
 
 ### Remediation and fresh prepare disposition
 
-IR-M1 adds chained financial continuity before every slot; IR-M2 gives public
-diagnostics an absolute async deadline. IR-S1 corrects the restoration artifact
-pointer; IR-S3 adds stalled/fragmented terminal and unchanged restart rejection
-tests. Native exceptions report only exception type and withheld details;
-`RefusalError` reports its developer-authored literal operational reason, never
-raw Pydantic, HTTP or Azure command output.
-
-Coordinator's first read-only prepare attempt stopped before writing any
-prepared packet, ledger, mutation marker or paid-call record. Coordinator
-investigation reports matching source/settings/modes, two selected models,
-dedicated resource mapping and USD 0.01792 reserved estimate, but the isolated
-min0 app had no replica and a 10-second readiness request timed out cold. These
-are coordinator observations, not developer Azure execution. The corrected
-prepare warms readiness before targeting exec. Use a fresh approved directory
-for the next prepare (coordinator's planned `b` directory); do not clear/replay
-historical artifacts. No exact prepared approval exists yet. After fresh
-verification and prepare, require another independent exact review against the
-corrected script/test/packet hashes. Concrete management resource identities
-must be checked for disjointness in that review, including endpoint aliases.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ### Exec transport shortening (fresh binding required)
 

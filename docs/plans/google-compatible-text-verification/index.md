@@ -6,7 +6,7 @@
 ## Authorized bounded stage
 
 The operator supplied the existing Key Vault string-array secret
-`foundry-router-production-google-keys`, confirmed all five projects free-tier and
+Environment-specific operator details were redacted; original evidence remains in ignored local records.
 authorized all available budget. Reuse its reviewed index-to-project credential binding
 and the cumulative [native-stage ledger](../google-ai-routing-order/ledger-native-text-2026-10-08.json).
 Never reset consumed debits. This stage accepts only the fixed existing cumulative ledger

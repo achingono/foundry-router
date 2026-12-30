@@ -2,7 +2,7 @@
 
 **Current verdict: Approved for the exact revised packet below.** H1–H3 are resolved after independent re-review. Earlier findings are retained as review history. Runtime implementation and monetary-ceiling approvals remain valid; this review concerns the executable release procedure.
 
-Reviewer: independent `credit_plan_review` / `gpt-6-astra` session. Reviewed [production packet](production-packet.md), private `/private/tmp/router-credit-handoff.py`, `/private/tmp/router-local-snapshot.py`, and prepared/before-app/before-snapshot/pricing/allowance JSON artifacts. Read-only inspection only; no Azure mutation, inference or source edits were performed.
+Reviewer: independent `credit_plan_review` / `gpt-6-astra` session. Reviewed [production packet](production-packet.md), private `operator-local evidence`, `operator-local evidence`, and prepared/before-app/before-snapshot/pricing/allowance JSON artifacts. Read-only inspection only; no Azure mutation, inference or source edits were performed.
 
 Reviewed SHA-256 pins: main script `0e5005f8ddda3463371a1669930a6ce902163e801869c4f1ab7cfa544d3d8f49`; helper `6f0ccb0bcda3846d899504b1b30b6a8fa1d67039188eb20f9fc0b56e23eee1ab`; packet `0e53ad91a64ef7842be791f2c5e671730e0da69ef7c5aaa6930ea239c35e37b8`.
 

@@ -1,4 +1,4 @@
-**Approved at plan level; no blockers found** in [anthropic-nullable-amendment.md](/Users/achingono/source/repos/foundry-router/docs/plans/opencode-zen-five-models/anthropic-nullable-amendment.md).
+**Approved at plan level; no blockers found** in [anthropic-nullable-amendment.md](anthropic-nullable-amendment.md).
 
 - The captured public SDK schemas support absent/null `container`, `diagnostics`, and `stop_details`, plus absent/null/empty-list text `citations`. Require explicit type/value checks; reject other values, unknown fields, and unsupported content. Drop accepted metadata.
 - Preserve cache-inclusive usage extraction before conversion, including settlement on rejected output. Request, authentication, header, and streaming constraints remain unchanged.

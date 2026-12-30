@@ -242,29 +242,7 @@ their approved hashes:
 
 ### Earlier results
 
-| Check | Actual result |
-| --- | --- |
-| Focused continuation tests | **42 passed**, 15 dependency deprecation warnings, 1.25 s |
-| Focused operator coverage | **99.58%** — 240 statements, 1 missed |
-| Full repository pytest | **3,060 passed, 21 skipped**, 8,969 warnings, 58.33 s |
-| Full `src/foundry_router` coverage | **90.46%** — 11,472 statements, 1,095 missed |
-| Ruff lint | Passed for `src`, the continuation operator, and focused tests: “All checks passed!” |
-| Ruff format | Passed for the same paths: “78 files already formatted.” |
-| Mypy source | `.venv/bin/mypy src` passed: no issues in 76 source files |
-| Mypy continuation operator (earlier incomplete path) | `MYPYPATH=src` omitted `scripts/quality` and failed sibling-module resolution. This was an invocation-path issue, not a source/type defect; the correctly configured command passed in the final run above. |
-| Supplemental mypy path diagnostic | `MYPYPATH=src:scripts/quality` passed: no issues in one operator file. |
-| SonarQube | N/A — `scripts/quality/sonarqube-scan.sh` is absent |
-
-The tests exercise the corrected API version and template-only request, rejection
-and validation/what-if evidence binding, refusal of ambiguous or mismatched evidence,
-inactive-worker and configuration guards, financial checks before the first paid
-marker, and bounded worker/public propagation behavior. The successful synthetic
-chain consumes only the four original slots and their existing USD 0.01792
-reservation, checks original/recovery history immutability, refuses replay, and
-asserts the expected one-PATCH/allow/four-case/deny/restart mutation sequence with
-no production fake mutations. Failure cases assert that uncertain PATCH/payment,
-missing counters, or finance drift do not retry or advance later slots. These are
-mocked test results, not proof of live state or execution.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ### Earlier commands and private captures
 

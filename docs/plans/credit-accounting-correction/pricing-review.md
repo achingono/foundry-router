@@ -22,7 +22,7 @@ Reviewer: independent `credit_plan_review` / `gpt-6-astra` session; no source or
 
 ## Independently checked facts
 
-- Read `/private/tmp/router-retail-all-six.json`: 168 rows, no continuation page, SHA-256 `e33090ccefa2026fe8301c44984502193b1d484b2ca1ca113367b385d2052c5b`. All six proposed triples correctly equal the maxima of their USD/1M/eastus `Std Gl` ordinary-input/cache-write, cached-read and output rows. All observed effective start dates precede this review. The issue is service-tier scope, not arithmetic on Standard rows.
+- Read `operator-local evidence`: 168 rows, no continuation page, SHA-256 `e33090ccefa2026fe8301c44984502193b1d484b2ca1ca113367b385d2052c5b`. All six proposed triples correctly equal the maxima of their USD/1M/eastus `Std Gl` ordinary-input/cache-write, cached-read and output rows. All observed effective start dates precede this review. The issue is service-tier scope, not arithmetic on Standard rows.
 - Environment-specific credit and currency conversion figures were redacted.
 - At 5 USD/M input and 15 USD/M output, two 128-input/128-output calls have a local ceiling of USD0.00512, within USD0.01. The exact packet must bind the literal tiny synthetic bodies and validate this estimate before dispatch; token estimates are not a provider-billed-token guarantee. No retries/replays and abort-on-ambiguity remain required.
 - Allowance/cycle handling and preservation of other account seeds remain consistent with the approved drained memory/one handoff. No historical refund, billing-provider activation or source change is introduced by the monetary amendment.

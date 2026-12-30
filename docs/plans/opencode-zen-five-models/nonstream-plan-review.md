@@ -1,4 +1,4 @@
-**Approved at plan level; no blockers found** in the [amendment](/Users/achingono/source/repos/foundry-router/docs/plans/opencode-zen-five-models/nonstream-deployment-amendment.md).
+**Approved at plan level; no blockers found** in the [amendment](nonstream-deployment-amendment.md).
 
 - Accounting reconciles: `$0.095514 − $0.0005955 − $0.003855 = $0.0910635`. The `$0.09` staging floor discards `$0.0010635`; production remains `$9.90`, with no replay, replenishment, refund, or transfer.
 - Preserve all three historical eighteen-slot manifests and identities. The new fixed identity must contain exactly fourteen cases, seven per environment. Gemini requests retain **512 tokens**, independently of streaming policy.

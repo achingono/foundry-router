@@ -33,7 +33,7 @@ The sandbox full-suite run could not use loopback listeners and was interrupted.
 Its complete replacement ran with loopback access and passed. Initial sandbox
 Azurite checks skipped; the replacement executed all 15. Development environment:
 Python 3.14.7; Docker build uses Python 3.12. Existing deprecation warnings remain.
-Logs under `/private/tmp/harness-*` are local-only.
+Logs under `operator-local evidence` are local-only.
 
 ## Read-only deployed-state follow-up
 

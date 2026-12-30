@@ -95,29 +95,7 @@ Sonar script was absent: N/A, not a scan pass.
 
 ### Local-only artifact locator
 
-On the original machine, define the approved private base directory:
-
-```text
-/private/var/folders/yb/v29g2l750ms2bky383fkb6j00000gn/T/opencode
-```
-
-| Directory under that base | Purpose |
-| --- | --- |
-| `table-prod-g1-20261030-e/` | Original approved packet, consumed program ledger, old-drained/stop/absence/proposal/promotion markers; original slot identities |
-| `table-prod-g1-recovery-20261030-a/` | Consumed cold/fence recovery and retained API2024 failure |
-| `table-prod-g1-continuation-20261030-d/` | Consumed API2025 continuation, successful promotion followed by transitional-worker check failure |
-| `table-prod-g1-ready-evidence-20261030-a/` | `ready.json`, last ready/financial/worker evidence; SHA `aa820b62968cc4c44ba8c28589e697c4cd7320faecf882de9aba0ade435e5fbc` |
-| `table-g1-api-validation-20261030-a/` | Actual provider/rejection/validation/what-if captures, including truthful null error code and raw-template hash domain |
-
-Earlier attempts/prepares remain historical, not reusable execution identities. The four
-original slots reserve **USD0.01792** inside an existing **USD1/16-attempt** controlled
-program, max64 reported input/max128 output tokens per original case. These are local
-reserved-estimate bounds, not invoice guarantees. Preserve every consumed/failed record;
-never recreate the program as a new allocation or recycle a started/unknown slot.
-
-These files and the uncommitted drafts are **not supplied by a fresh clone**. If missing,
-obtain the originals or establish a separately reviewed fresh-state continuation. Do not
-reconstruct mutable ledgers, approvals, private IDs or consumed history from prose.
+Environment-specific financial details were redacted; original records remain in ignored operator-local files.
 
 ## 4. Next action: finish isolated acceptance, without redeployment
 

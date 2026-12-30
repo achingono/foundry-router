@@ -1,4 +1,4 @@
-**Critical: none. Major: none in the changed scope. Approve the seven bounded staging calls once**, using the exact [public packet](/Users/achingono/source/repos/foundry-router/docs/plans/opencode-zen-five-models/release-packet.gemini-nonstream.json) and its bound manifest.
+**Critical: none. Major: none in the changed scope. Approve the seven bounded staging calls once**, using the exact [public packet](release-packet.gemini-nonstream.json) and its bound manifest.
 
 Verified fourteen exact cases, seven per environment; independent deep-copied requests; unchanged historical eighteen-slot manifests; Gemini512, Sonnet128, Grok/Muse512; `.09` staging floor, `9.90` production seed, `.05`/5% reserve; and the specified ca5 digest on Linux/amd64. Initialization, state validation and execution enforce exact cases, staging-first ordering and failure/no-replay behavior.
 

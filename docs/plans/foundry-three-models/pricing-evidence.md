@@ -41,6 +41,6 @@ Consequently, these rates do **not** determine a fixed 1024×1024 image cost or 
 - [Azure Retail Prices API](https://prices.azure.com/api/retail/prices): USD East US queries described above; records identify meter names, units, effective dates, and retail unit prices.
 - [Anthropic API pricing](https://platform.claude.com/docs/en/about-claude/pricing): first-party Claude API pricing only.
 - [MAI image API contract](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-mai-image): image request limits and response format.
-- Private captures used for this check: `/private/tmp/router-retail-prices.json`, `/private/tmp/router-retail-prices-page2.json`, `/private/tmp/router-claude-meter-prices.json`, `/private/tmp/router-historical-rates.json`, and `/private/tmp/mai-image-docs.md`. Raw captures are not included in the repository.
+- Private captures used for this check: `operator-local evidence`, `operator-local evidence`, `operator-local evidence`, `operator-local evidence`, and `operator-local evidence`. Raw captures are not included in the repository.
 
 No inference, billable probe, deployment, or cloud mutation was performed for this pricing check.

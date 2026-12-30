@@ -1,0 +1,5 @@
+# Evidence
+
+Integration preserves the existing remote-only privacy, release and CI records; the local history remains separate. Private billing and operator receipts are retained in ignored local storage. Reusable operator tooling requires a private, validated policy bound to an independently approved packet.
+
+The integrated full suite passed 4,375 tests, with 7 skipped and 20 deselected, at 90.71% runtime coverage before the watchdog remediation. The remediated watchdog protocol suite passed 69 tests with 4 skips. Its independent review approved the fixed response framing and witness behavior. Ruff, formatting, mypy and a source-only Docker build passed. The SonarQube script is absent and was not run. After remediation the full suite passed 4,380 tests, with 7 skipped and 20 deselected, at 90.71% runtime coverage. Independent scoped privacy review found no known private identifiers, historical owner amounts or personal paths in the candidate. Each outgoing commit was scanned for the known identifiers, sensitive monetary fingerprints, private keys and credential literals. The final documentation path check resolved 340 links.

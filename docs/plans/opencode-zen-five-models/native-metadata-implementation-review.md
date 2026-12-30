@@ -5,14 +5,14 @@ The public packet exactly matches the runner-generated manifest: replacement ide
 No contextual blocker found in shared `_validate_envelope`, nonstream/content/usage-only stream coverage, or fixed replacement identity/replay rejection. The Google change does not affect the Anthropic adapter. `modelStatus` remains a plausible cause, not a confirmed diagnosis.
 
 1. **Major — stopped-writer proof fails open**
-   - **File:** `/private/tmp/opencode_five_live.py`, `/private/tmp/opencode-five-promote2.py`.
+   - **File:** `operator-local evidence`, `operator-local evidence`.
    - **Issue:** `.get('replicas', 0)` treats missing replica evidence as zero. Inactive revision metadata alone does not establish that terminating writers have disappeared.
    - **Why static analysis misses it:** This depends on control-plane response semantics and asynchronous shutdown.
    - **Impact:** Promotion can proceed without proving zero old writers.
    - **Fix:** Explicitly enumerate replicas for every old revision; require successful, empty results and reject absent or ambiguous evidence. Repeat immediately before promotion.
 
 2. **Major — barrier snapshot binding is not enforced downstream**
-   - **File:** `/private/tmp/opencode-five-promote2.py`.
+   - **File:** `operator-local evidence`.
    - **Issue:** Preparation reads `final-drained-snapshot.json` without checking its fingerprint against `barrier-proven.json`. Its policy comparison deliberately excludes inherited balances.
    - **Why static analysis misses it:** Each hash operation is valid; the missing relationship spans operational phases.
    - **Impact:** A stale or substituted snapshot with identical policy can supply incorrect inherited seeds and then receive a fresh immutable handoff.
