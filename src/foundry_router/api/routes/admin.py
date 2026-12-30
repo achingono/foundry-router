@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Request, Response
 
 from foundry_router.api.azure_intake import AzureIntakeRuntime, intake_runtime
 from foundry_router.auth import verify_admin_auth
 from foundry_router.credit_groups import credit_membership, metered_credit_groups
+from foundry_router.currency import accounting_currency, currency_view
 
 
 async def _credit_snapshots_by_policy(
@@ -200,7 +201,7 @@ def build_router(
         credit_snapshots = await _credit_snapshots_by_policy(settings, credit_store, groups)
         rate_limit_snapshots = await _rate_limit_snapshots_by_backend(settings, rate_limit_store)
 
-        return {
+        payload = {
             "version": "0.1.0",
             "azure_intake": (intake_runtime(_request) or AzureIntakeRuntime(settings)).status(
                 settings
@@ -245,6 +246,11 @@ def build_router(
                 name: {
                     "backends": pool.backends,
                     "streaming_enabled": pool.streaming_enabled,
+                    **(
+                        {"azure_service_tiers": pool.azure_service_tiers}
+                        if getattr(pool, "azure_service_tiers", None) is not None
+                        else {}
+                    ),
                 }
                 for name, pool in settings.models.items()
             },
@@ -263,6 +269,11 @@ def build_router(
             },
             "reconciliation": reconciliation_status_snapshot(),
         }
+
+        currency = accounting_currency(settings)
+        if currency == "CAD":
+            payload["accounting_currency"] = currency
+        return cast("dict[str, Any]", currency_view(payload, currency))
 
     @router.get("/metrics", tags=["Observability"], dependencies=[Depends(verify_admin_auth)])
     async def metrics() -> Response:

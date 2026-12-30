@@ -44,6 +44,13 @@ from foundry_router.credit import (
 )
 from foundry_router.health import BackendHealthState
 from foundry_router.logging import get_logger
+from foundry_router.service_tiers import (
+    ServiceTierError,
+    model_service_tiers,
+    normalized_service_tier_body,
+    response_tier_verified,
+    tier_evidence_verified,
+)
 
 _logger = get_logger(__name__)
 
@@ -109,9 +116,15 @@ def _prepared_result(
     is_success = 200 <= result.response.status_code < 300
     if is_success:
         assert intake.prepared is not None
+        priced_tier = response_tier_verified(
+            result.response,
+            intake.policy.document.models[intake.prepared.model].azure_service_tiers,
+            model=intake.prepared.model,
+        )
         actual = (
             None
-            if (
+            if not priced_tier
+            or (
                 intake.backend is not None
                 and intake.policy.document.backends[intake.backend].provider == "azure_mai"
             )
@@ -130,9 +143,11 @@ def _prepared_result(
             result,
             force_charge=True,
             settlement_cost_usd=(
-                actual if actual is not None else intake.estimate.estimated_cost_usd
+                (actual if actual is not None else intake.estimate.estimated_cost_usd)
+                + intake.prior_uncertain_cost
             )
-            + intake.prior_uncertain_cost,
+            if priced_tier
+            else None,
             settlement_input_tokens=(
                 usage[0] if usage is not None else intake.estimate.input_tokens
             ),
@@ -208,6 +223,10 @@ def _build_upstream_body(
     # sanitized 502 without egress. Never fall back to the raw Responses body.
     provider = _provider_of(settings, backend_id)
     config = backends[backend_id]
+    if provider == "azure_foundry":
+        public_body = normalized_service_tier_body(
+            public_body, model_service_tiers(settings, str(public_body.get("model", "")), operation)
+        )
     adapter = get_adapter(
         provider,
         google_features=getattr(config, "google_features", None),
@@ -405,6 +424,7 @@ async def stream_response(
     rate_limit_store: Any | None = None,
     cleanup_timeout_seconds: float = DEFAULT_CLEANUP_TIMEOUT_SECONDS,
     azure_intake: AzureIntakeRequest | None = None,
+    allowed_service_tiers: tuple[str, ...] | None = None,
 ) -> Any:
     started_at = time.monotonic()
     charged_cost: float | None = (
@@ -412,6 +432,12 @@ async def stream_response(
         if azure_intake is not None
         else None
     )
+    tier_unverified = False
+    tier_verified = False
+    priced_usage_verified = False
+    malformed_evidence = False
+    discarded_evidence = False
+    stream_complete = False
     metric_status_code = status_code
     pending_event_bytes = b""
     discarding_event = False
@@ -420,8 +446,9 @@ async def stream_response(
     )
 
     def process_event_payload(payload: bytes) -> None:
-        nonlocal actual_input_tokens, charged_cost
-        if b"usage" not in payload:
+        nonlocal actual_input_tokens, charged_cost, tier_unverified, tier_verified
+        nonlocal priced_usage_verified, malformed_evidence
+        if b"usage" not in payload and allowed_service_tiers is None:
             return
         lines = payload.splitlines()
         for raw_line in lines:
@@ -434,9 +461,16 @@ async def stream_response(
             try:
                 parsed = json.loads(data_field.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
+                if allowed_service_tiers is not None:
+                    malformed_evidence = True
                 continue
             if not isinstance(parsed, dict):
+                if allowed_service_tiers is not None:
+                    malformed_evidence = True
                 continue
+            evidence = parsed.get("response")
+            if not isinstance(evidence, dict):
+                evidence = parsed
             usage = parsed.get("usage")
             if not isinstance(usage, dict) and parsed.get("type") in {
                 "response.completed",
@@ -446,7 +480,24 @@ async def stream_response(
                 response = parsed.get("response")
                 if isinstance(response, dict):
                     usage = response.get("usage")
+            terminal = parsed.get("type") in {
+                "response.completed",
+                "response.incomplete",
+                "response.failed",
+            }
+            if (
+                allowed_service_tiers is not None
+                and not tier_unverified
+                and ("service_tier" in evidence or isinstance(usage, dict) or terminal)
+            ):
+                if tier_evidence_verified(evidence, allowed_service_tiers, model=model):
+                    tier_verified = True
+                else:
+                    tier_unverified = True
+                    charged_cost = None
             if not isinstance(usage, dict):
+                if allowed_service_tiers is not None and terminal:
+                    malformed_evidence = True
                 continue
             usage_response = Response(
                 content=json.dumps({"usage": usage}).encode("utf-8"),
@@ -455,14 +506,19 @@ async def stream_response(
             usage_tokens = extract_response_usage_tokens(usage_response)
             if usage_tokens is not None:
                 actual_input_tokens = usage_tokens[0]
+            if tier_unverified or (allowed_service_tiers is not None and not terminal):
+                continue
             estimated_cost = estimate_response_usage_cost(usage_response, model, pricing)
             if estimated_cost is not None:
+                priced_usage_verified = True
                 charged_cost = estimated_cost + (
                     azure_intake.prior_uncertain_cost if azure_intake is not None else 0
                 )
+            elif allowed_service_tiers is not None:
+                malformed_evidence = True
 
     def inspect_chunk(chunk: bytes) -> None:
-        nonlocal pending_event_bytes, discarding_event
+        nonlocal pending_event_bytes, discarding_event, discarded_evidence
         offset = 0
         while offset < len(chunk):
             piece_size = min(
@@ -482,6 +538,7 @@ async def stream_response(
                     process_event_payload(event_payload)
             if len(pending_event_bytes) == MAX_SSE_EVENT_BUFFER_BYTES:
                 discarding_event = True
+                discarded_evidence = True
             if discarding_event:
                 # Retain only the suffix needed to recognize a split CRLF delimiter.
                 pending_event_bytes = pending_event_bytes[-3:]
@@ -492,6 +549,7 @@ async def stream_response(
         async for chunk in chunks:
             inspect_chunk(chunk)
             yield chunk
+        stream_complete = True
     except httpx.HTTPError:
         await set_backend_cooldown(
             backend_id,
@@ -501,8 +559,33 @@ async def stream_response(
         metric_status_code = 502
         yield b'data: {"error":{"message":"Upstream stream failed","type":"upstream_error"}}\n\n'
     finally:
-        if not discarding_event and pending_event_bytes.strip():
+        incomplete_event = bool(pending_event_bytes.strip())
+        if not discarding_event and incomplete_event:
             process_event_payload(pending_event_bytes)
+        # Prepared streams start with a per-attempt estimate, which is smaller than
+        # their possible multi-attempt reservation. Never treat that initialization
+        # as proof of a priced tier, complete usage or successful stream closure.
+        if allowed_service_tiers is not None and (
+            not stream_complete
+            or incomplete_event
+            or discarded_evidence
+            or malformed_evidence
+            or tier_unverified
+            or not tier_verified
+            or not priced_usage_verified
+        ):
+            charged_cost = None
+            if not tier_unverified:
+                reason = (
+                    "incomplete"
+                    if not stream_complete or incomplete_event
+                    else "discarded"
+                    if discarded_evidence
+                    else "malformed"
+                    if malformed_evidence
+                    else "missing"
+                )
+                _logger.warning("service_tier_unverified", model=model, reason=reason)
 
         if azure_intake is not None:
             azure_intake.succeeded(
@@ -888,6 +971,14 @@ async def forward_non_streaming_with_retries(
                 retryable_failure=False,
                 confirmed_pre_dispatch=True,
             ),
+        )
+    except ServiceTierError:
+        return BackendRequestResult(
+            response=api_error(
+                422, "Service tier is not priced for this model", "unsupported_service_tier"
+            ),
+            retryable_failure=False,
+            confirmed_pre_dispatch=True,
         )
     except SignedIntakeError as exc:
         return _prepared_result(
@@ -2196,6 +2287,12 @@ async def forward_streaming_with_retries(
     seal_context: SealContext | None = None,
     prepared_continuation: PreparedContinuation | None = None,
 ) -> BackendRequestResult:
+    logical_model = (
+        azure_intake.prepared.model
+        if azure_intake is not None and azure_intake.prepared is not None
+        else str((body or {}).get("model", ""))
+    )
+    allowed_tiers = model_service_tiers(settings, logical_model)
     max_attempts = max(1, settings.retry_attempts)
     backend_client = get_backend_client()
     try:
@@ -2238,6 +2335,14 @@ async def forward_streaming_with_retries(
                 retryable_failure=False,
                 confirmed_pre_dispatch=True,
             ),
+        )
+    except ServiceTierError:
+        return BackendRequestResult(
+            response=api_error(
+                422, "Service tier is not priced for this model", "unsupported_service_tier"
+            ),
+            retryable_failure=False,
+            confirmed_pre_dispatch=True,
         )
     except SignedIntakeError as exc:
         return _prepared_result(
@@ -2580,6 +2685,7 @@ async def forward_streaming_with_retries(
                 metrics_store=metrics_store,
                 rate_limit_store=rate_limit_store,
                 azure_intake=azure_intake,
+                allowed_service_tiers=allowed_tiers,
             )
             response = DeadlineStreamingResponse(
                 iterator,
@@ -2622,6 +2728,7 @@ async def forward_streaming_with_retries(
                         metrics_store=metrics_store,
                         rate_limit_store=rate_limit_store,
                         azure_intake=azure_intake,
+                        allowed_service_tiers=allowed_tiers,
                     ),
                     status_code=upstream.status_code,
                     media_type="text/event-stream",

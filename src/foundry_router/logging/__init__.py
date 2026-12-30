@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, Any, cast
 
 import structlog
 
+from foundry_router.currency import AccountingCurrency, currency_view
+
 if TYPE_CHECKING:
     from structlog.types import EventDict, WrappedLogger
 
@@ -88,7 +90,7 @@ def add_correlation_id(_logger: WrappedLogger, _name: str, event_dict: EventDict
     return event_dict
 
 
-def setup_logging(log_level: str = "INFO") -> None:
+def setup_logging(log_level: str = "INFO", currency: AccountingCurrency = "USD") -> None:
     """Configure structured JSON logging with redaction."""
     level = getattr(logging, log_level.upper(), logging.INFO)
 
@@ -99,6 +101,9 @@ def setup_logging(log_level: str = "INFO") -> None:
         level=level,
     )
 
+    def currency_processor(_logger: WrappedLogger, _name: str, event: EventDict) -> EventDict:
+        return cast("EventDict", currency_view(dict(event), currency))
+
     # Configure structlog
     structlog.configure(
         processors=[
@@ -107,6 +112,7 @@ def setup_logging(log_level: str = "INFO") -> None:
             structlog.processors.TimeStamper(fmt="iso", utc=True),
             add_correlation_id,
             redact_processor,
+            currency_processor,
             structlog.processors.JSONRenderer(),
         ],
         wrapper_class=structlog.make_filtering_bound_logger(level),

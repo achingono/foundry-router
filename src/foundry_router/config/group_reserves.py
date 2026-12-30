@@ -48,6 +48,8 @@ def parse_group_reserves(
     raw: str,
     metered_groups: set[str],
     non_metered_groups: set[str],
+    *,
+    currency: str = "USD",
 ) -> dict[str, GroupReservePolicy]:
     """Parse and validate the group-keyed reserve override map.
 
@@ -66,6 +68,7 @@ def parse_group_reserves(
         raise TypeError(f"{VARIABLE} must be a JSON object")
     if len(value) > MAX_GROUP_RESERVE_ENTRIES:
         raise ValueError(f"{VARIABLE} must not exceed {MAX_GROUP_RESERVE_ENTRIES} entries")
+    amount_field = "min_credit_reserve_amount" if currency == "CAD" else USD_FIELD
     policies: dict[str, GroupReservePolicy] = {}
     for group, entry in value.items():
         if group in non_metered_groups:
@@ -74,10 +77,10 @@ def parse_group_reserves(
             raise ValueError(f"{VARIABLE} targets an unknown credit group")
         if not isinstance(entry, dict):
             raise TypeError(f"{VARIABLE} entries must be JSON objects")
-        if set(entry) != {USD_FIELD, PERCENT_FIELD}:
+        if set(entry) != {amount_field, PERCENT_FIELD}:
             raise ValueError(f"{VARIABLE} entries must contain exactly the reserve pair")
         policies[group] = GroupReservePolicy(
-            min_credit_reserve_usd=_check_number(entry[USD_FIELD], percent=False),
+            min_credit_reserve_usd=_check_number(entry[amount_field], percent=False),
             min_credit_reserve_percent=_check_number(entry[PERCENT_FIELD], percent=True),
         )
     return policies

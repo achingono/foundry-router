@@ -30,6 +30,7 @@ from foundry_router.api.routes.openai import build_router as build_openai_router
 from foundry_router.backends import close_backend_client, get_backend_client
 from foundry_router.config import load_settings
 from foundry_router.credit import CreditStore, InMemoryCreditStore
+from foundry_router.currency import accounting_currency
 from foundry_router.forwarding import BackendRequestResult
 from foundry_router.health import (
     BackendHealthRecord,
@@ -126,7 +127,9 @@ def build_stores(settings: Any) -> tuple[Any, Any, Any, tuple[Any, ...]]:
 
         if shared_state:
             health = AzureTableHealthStore(client(settings.table_health_name))
-            credit = AzureTableCreditStore(client(settings.table_credit_name))
+            credit = AzureTableCreditStore(
+                client(settings.table_credit_name), currency=accounting_currency(settings)
+            )
         if shared_quota:
             rate = AzureTableRateLimitStore(client(settings.table_quota_name))
     return health, credit, rate, tuple(clients)
@@ -339,7 +342,7 @@ def _build_metrics_store(settings: Any) -> Any:
 
         store: Any = OtlpMetricsStore(settings)
     else:
-        store = InMemoryMetricsStore()
+        store = InMemoryMetricsStore(getattr(settings, "accounting_currency", "USD"))
     if settings.completion_logs_enabled:
         from foundry_router.metrics.completion import CompletionMetricsStore
 
@@ -386,7 +389,7 @@ async def lifespan(_app: FastAPI) -> Any:
     settings = load_settings()
     intake = AzureIntakeRuntime(settings)
     _app.state.azure_intake_runtime = intake
-    setup_logging(settings.log_level)
+    setup_logging(settings.log_level, settings.accounting_currency)
     logger.info(
         "foundry_router_starting",
         version="0.1.0",
@@ -398,6 +401,7 @@ async def lifespan(_app: FastAPI) -> Any:
         settings.telemetry_enabled
         or settings.completion_logs_enabled
         or not isinstance(_metrics_store, InMemoryMetricsStore)
+        or _metrics_store.accounting_currency != settings.accounting_currency
     ):
         _metrics_store = _build_metrics_store(settings)
     try:

@@ -409,3 +409,29 @@ Responses estimation matches the validated intake size while preserving bounded 
 | Destination completeness, alerts, multi-worker aggregation and scaling | Planned per environment | [Completion acceptance](../operations/completion-logs.md) |
 
 The [public release evidence](../plans/public-runtime-release/evidence.md) records local candidate verification. Configuration ceilings and local mocks do not establish Azure deployment behavior.
+
+
+## Accounting currency traceability (Implemented locally)
+
+| Requirement | Owning boundary | Verification |
+| --- | --- | --- |
+| One explicit USD/CAD denomination with compatible pricing and neutral monetary configuration; legacy USD compatibility | `config/`, `currency.py` | `tests/unit/test_accounting_currency.py`, existing configuration tests |
+| Versioned CAD balance/reservation/intent amounts; reject legacy or currency-mismatched state and preserve USD schema | `state/table.py`, `credit.py`, `main.py` | CAD admission, recovery, restart, shared concurrency and intent replay tests; existing state tests |
+| CAD-labelled admin, Prometheus/OTLP, structured logs and completion schema without changing identifiers or token usage | `api/routes/admin.py`, `metrics/`, `logging/` | CAD diagnostics, stream settlement and telemetry tests; existing metrics tests |
+| Currency-bound billing ceilings and policy fingerprints; same-currency CAD without FX | `reconciliation/` | CAD reconciliation regression and existing USD/CAD billing evidence tests |
+
+Context/cache-write tariff accuracy, deployment acceptance, live model inference and multi-worker provider accounting remain unverified.
+
+
+## Priced Azure service-tier traceability (Implemented locally)
+
+| Requirement | Owning boundary | Verification |
+| --- | --- | --- |
+| Opt-in canonical Azure-only model tier policy, supported literals and no other-provider effect | `config/`, `service_tiers.py` | `tests/unit/test_azure_service_tiers.py` policy validation and legacy-provider tests |
+| Copy-only omitted/auto normalization, explicit priority preservation and pre-admission rejection across aliases/failover | `api/routes/openai.py`, `routing/`, `forwarding/`, `service_tiers.py` | Actual API/wire, rejection, failover and direct-forward tests |
+| Frozen tier policy in native/translated isolated intake | `api/azure_intake.py`, `api/azure_intake_worker.py` | Native/translated preparation, encoding and source-byte-preservation tests |
+| Full-reservation settlement for missing/unpriced returned tiers, latched raw SSE uncertainty and no cache discount in composite configuration | `credit.py`, `api/common.py`, `forwarding/` | Nonstreaming/SSE, both stores, multi-attempt prepared reserves and clean-EOF/cancellation/malformed/discarded-evidence tests |
+
+Tests establish local policy and accounting behavior. Billing component-count
+premises, export/derived pricing accuracy, live provider tiers and production
+configuration/reset acceptance remain separate gates.

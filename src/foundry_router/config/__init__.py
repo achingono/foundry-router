@@ -8,10 +8,18 @@ import re
 from collections.abc import Mapping  # noqa: TC003 -- Pydantic resolves at runtime
 from functools import lru_cache
 from types import MappingProxyType
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal, cast
 from urllib.parse import unquote, urlsplit
 
-from pydantic import BaseModel, Field, HttpUrl, SecretStr, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    HttpUrl,
+    SecretStr,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from foundry_router.config.cost_management import (
@@ -363,6 +371,14 @@ class ModelBackendPool(BaseModel):
     backends: dict[str, float] = Field(default_factory=dict)
     continuation_policy: Literal["unsigned", "bound_history_required"] = "unsigned"
     streaming_enabled: bool = Field(default=True, strict=True)
+    azure_service_tiers: list[Literal["default", "priority"]] | None = None
+
+    @field_validator("azure_service_tiers")
+    @classmethod
+    def validate_azure_service_tiers(cls, value: list[str] | None) -> list[str] | None:
+        if value is not None and ("default" not in value or len(value) != len(set(value))):
+            raise ValueError("Azure service-tier policy requires default and unique priced tiers")
+        return value
 
     @field_validator("backends")
     @classmethod
@@ -378,6 +394,7 @@ class ModelBackendPool(BaseModel):
 class PricingConfig(BaseModel):
     """Token pricing for cost estimation."""
 
+    currency: Literal["USD", "CAD"] = "USD"
     input_per_million: float = Field(ge=0, allow_inf_nan=False)
     output_per_million: float = Field(ge=0, allow_inf_nan=False)
     cached_input_per_million: float | None = Field(default=None, ge=0, allow_inf_nan=False)
@@ -593,6 +610,26 @@ class Settings(BaseSettings):
         validation_alias="FOUNDRY_LOG_LEVEL",
     )
 
+    # One denomination per instance. Legacy private USD fields hold selected-currency amounts.
+    accounting_currency: Literal["USD", "CAD"] = Field(
+        default="USD", validation_alias="FOUNDRY_ACCOUNTING_CURRENCY"
+    )
+    min_credit_reserve_amount: float | None = Field(
+        default=None,
+        ge=0,
+        allow_inf_nan=False,
+        validation_alias="FOUNDRY_MIN_CREDIT_RESERVE_AMOUNT",
+    )
+    backend_cycle_allowance_amount_json: str | None = Field(
+        default=None, validation_alias="FOUNDRY_BACKEND_CYCLE_ALLOWANCE_AMOUNT_JSON"
+    )
+    backend_initial_estimated_remaining_amount_json: str | None = Field(
+        default=None, validation_alias="FOUNDRY_BACKEND_INITIAL_ESTIMATED_REMAINING_AMOUNT_JSON"
+    )
+    reconciliation_overrides_amount_json: str | None = Field(
+        default=None, validation_alias="FOUNDRY_RECONCILIATION_OVERRIDES_AMOUNT_JSON"
+    )
+
     # Pricing (JSON string)
     pricing_json: str = Field(
         default="{}",
@@ -802,8 +839,51 @@ class Settings(BaseSettings):
             parse_state_keys(value.get_secret_value())
         return value
 
+    @model_serializer(mode="wrap")
+    def serialize_selected_currency(self, handler: Any) -> dict[str, Any]:
+        result = handler(self)
+        if self.accounting_currency == "CAD":
+            for legacy, neutral in (
+                ("min_credit_reserve_usd", "min_credit_reserve_amount"),
+                ("backend_cycle_allowance_usd_json", "backend_cycle_allowance_amount_json"),
+                (
+                    "backend_initial_estimated_remaining_usd_json",
+                    "backend_initial_estimated_remaining_amount_json",
+                ),
+                ("reconciliation_overrides_usd_json", "reconciliation_overrides_amount_json"),
+            ):
+                if legacy in result:
+                    result[neutral] = result.pop(legacy)
+        return cast("dict[str, Any]", result)
+
     @model_validator(mode="after")
     def parse_json_fields(self) -> Settings:
+        # fields_set includes explicit environment/dotenv and constructor inputs, not defaults.
+        monetary_pairs = (
+            ("min_credit_reserve_usd", "min_credit_reserve_amount"),
+            ("backend_cycle_allowance_usd_json", "backend_cycle_allowance_amount_json"),
+            (
+                "backend_initial_estimated_remaining_usd_json",
+                "backend_initial_estimated_remaining_amount_json",
+            ),
+            ("reconciliation_overrides_usd_json", "reconciliation_overrides_amount_json"),
+        )
+        for legacy, neutral in monetary_pairs:
+            if legacy in self.model_fields_set and (
+                self.accounting_currency == "CAD" or getattr(self, neutral) is not None
+            ):
+                raise ValueError(
+                    "Legacy USD monetary settings conflict with selected currency settings"
+                )
+            value = getattr(self, neutral)
+            if value is not None:
+                object.__setattr__(self, legacy, value)
+        if self.accounting_currency == "CAD" and any(
+            getattr(self, neutral) is None for _, neutral in monetary_pairs[:3]
+        ):
+            raise ValueError(
+                "CAD accounting requires explicit neutral reserve, allowance and seed settings"
+            )
         if self.google_state_keys_json is not None:
             self.google_state_keys = parse_state_keys(
                 self.google_state_keys_json.get_secret_value()
@@ -943,6 +1023,8 @@ class Settings(BaseSettings):
             raise ValueError(f"Invalid FOUNDRY_PRICING_JSON pricing entry: {exc}") from exc
         if len(self.pricing) != len(pricing_data):
             raise ValueError("FOUNDRY_PRICING_JSON values must be JSON objects")
+        if any(price.currency != self.accounting_currency for price in self.pricing.values()):
+            raise ValueError("Pricing currency must match accounting currency")
         for alias_name in self.model_aliases:
             if alias_name in self.pricing:
                 raise ValueError(
@@ -950,6 +1032,12 @@ class Settings(BaseSettings):
                     "canonical target pricing is inherited"
                 )
         for model_name, pool in self.models.items():
+            if pool.azure_service_tiers is not None and any(
+                self.backends[name].provider != "azure_foundry" for name in pool.backends
+            ):
+                raise ValueError(
+                    "Azure service-tier policy requires Azure Foundry-only model pools"
+                )
             if all(not self.backends[backend_id].credit_metered for backend_id in pool.backends):
                 generated_image = any(
                     "image_output" in self.backends[name].google_features.features
@@ -971,6 +1059,7 @@ class Settings(BaseSettings):
                 ):
                     raise ValueError("Non-metered generated image requires zero image price")
                 self.pricing[model_name] = PricingConfig(
+                    currency=self.accounting_currency,
                     input_per_million=0.0,
                     output_per_million=0.0,
                     image_output_per_image=0.0 if generated_image else None,
@@ -1194,6 +1283,7 @@ class Settings(BaseSettings):
                 self.credit_group_reserves_json,
                 metered_groups,
                 non_metered_groups,
+                currency=self.accounting_currency,
             )
         )
         inherited = GroupReservePolicy(

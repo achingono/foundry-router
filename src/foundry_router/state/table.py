@@ -34,6 +34,7 @@ from foundry_router.credit_groups import (
     normalize_reconciliation,
     resolve_credit_group,
 )
+from foundry_router.currency import accounting_currency, monetary_key
 from foundry_router.health import (
     COOLDOWN_STATES,
     BackendHealthSnapshot,
@@ -318,6 +319,9 @@ def _debit_balance(balance: _BalanceRow, charge: float, *, recovered: bool) -> _
     )
 
 
+CAD_CREDIT_SCHEMA_VERSION = 2
+
+
 class AzureTableCreditStore:
     """Multi-replica credit store backed by Azure Table Storage with same-partition transactions.
 
@@ -331,7 +335,7 @@ class AzureTableCreditStore:
     _BALANCE_ROW_KEY = "balance"
     _RESERVATION_ROW_PREFIX = "req-"
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 -- explicit store policy and currency boundary
         self,
         client: TableEntityClient,
         *,
@@ -339,9 +343,13 @@ class AzureTableCreditStore:
         max_retries: int = 3,
         retry_backoff_ms: int = 50,
         logger: Any | None = None,
+        currency: str = "USD",
     ) -> None:
         if not math.isfinite(cache_ttl_seconds) or cache_ttl_seconds < 0.0:
             raise ValueError("cache_ttl_seconds must be finite and non-negative")
+        if currency not in {"USD", "CAD"}:
+            raise ValueError("Unsupported accounting currency")
+        self._currency = currency
         self._client = client
         self._cache_ttl_seconds = cache_ttl_seconds
         self._max_retries = max_retries
@@ -369,6 +377,7 @@ class AzureTableCreditStore:
         an ETag-guarded write, preserving ``reserved_inflight_usd`` and
         ``estimated_remaining_usd``.
         """
+        self._validate_settings_currency(settings)
         now = datetime.now(UTC)
         async with self._lock:
             aliases = credit_membership(settings)
@@ -922,7 +931,7 @@ class AzureTableCreditStore:
                 else:
                     # Durable intent survives failed/ambiguous balance settlement and restart.
                     intent_entity = dict(reservation_entity)
-                    intent_entity["settlement_charge_usd"] = charge
+                    intent_entity[self._money_field("settlement_charge_usd")] = charge
                     intent_op = _TransactionEntity(
                         partition_key=resolved_backend_id,
                         row_key=f"{self._RESERVATION_ROW_PREFIX}{request_id}",
@@ -1374,9 +1383,9 @@ class AzureTableCreditStore:
             self._logger.info("credit_reaper_reaped", reaped_count=reaped)
         return reaped
 
-    @staticmethod
-    def _settlement_intent(entity: Mapping[str, Any]) -> float | None:
-        value = entity.get("settlement_charge_usd")
+    def _settlement_intent(self, entity: Mapping[str, Any]) -> float | None:
+        self._decode_currency_entity(entity)
+        value = entity.get(self._money_field("settlement_charge_usd"))
         if isinstance(value, bool) or not isinstance(value, (float, int)):
             return None
         return float(value) if _valid_non_negative_finite(float(value)) else None
@@ -1487,23 +1496,67 @@ class AzureTableCreditStore:
             cycle_allowance_usd=balance.cycle_allowance_usd,
         )
 
+    def _validate_settings_currency(self, settings: Any) -> None:
+        if accounting_currency(settings) != self._currency:
+            raise TableEntityCreditStoreError("Credit store currency mismatch")
+
+    def _money_field(self, key: str) -> str:
+        return monetary_key(key, "amount") if self._currency == "CAD" else key
+
+    def _encode_currency_entity(self, entity: dict[str, Any]) -> dict[str, Any]:
+        if self._currency == "USD":
+            return entity
+        result = {self._money_field(key): value for key, value in entity.items()}
+        return {**result, "schema_version": CAD_CREDIT_SCHEMA_VERSION, "currency": "CAD"}
+
+    def _decode_currency_entity(self, entity: Mapping[str, Any]) -> Mapping[str, Any]:
+        # Legacy USD accepts only unmarked v1 USD rows. CAD never adopts them.
+        if self._currency == "USD":
+            if (
+                entity.get("currency", "USD") != "USD"
+                or type(entity.get("schema_version", 1)) is not int
+                or entity.get("schema_version", 1) != 1
+            ):
+                raise TableEntityCreditStoreError("Credit entity currency mismatch")
+            if any("_amount" in key for key in entity):
+                raise TableEntityCreditStoreError("Credit entity monetary schema mismatch")
+            return entity
+        if (
+            entity.get("currency") != "CAD"
+            or type(entity.get("schema_version")) is not int
+            or entity.get("schema_version") != CAD_CREDIT_SCHEMA_VERSION
+            or any("_usd" in key for key in entity)
+        ):
+            raise TableEntityCreditStoreError("Credit entity currency mismatch")
+        for key, value in entity.items():
+            if "_amount" in key and (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not _valid_non_negative_finite(value)
+            ):
+                raise TableEntityCreditStoreError("Invalid credit entity monetary amount")
+        return {key.replace("_amount", "_usd"): value for key, value in entity.items()}
+
     def _balance_to_entity(self, balance: _BalanceRow) -> dict[str, Any]:
         """Convert balance to table entity."""
-        return {
-            "PartitionKey": balance.backend_id,
-            "RowKey": self._BALANCE_ROW_KEY,
-            "cycle_start_day": balance.cycle_start_day,
-            "cycle_allowance_usd": balance.cycle_allowance_usd,
-            "estimated_remaining_usd": balance.estimated_remaining_usd,
-            "reserved_inflight_usd": balance.reserved_inflight_usd,
-            "debited_usd_total": balance.debited_usd_total,
-            "recovered_debit_usd_total": balance.recovered_debit_usd_total,
-            "cycle_start_utc_timestamp": balance.cycle_start_utc.timestamp(),
-            "updated_at": time.time(),
-        }
+        return self._encode_currency_entity(
+            {
+                "PartitionKey": balance.backend_id,
+                "RowKey": self._BALANCE_ROW_KEY,
+                "cycle_start_day": balance.cycle_start_day,
+                "cycle_allowance_usd": balance.cycle_allowance_usd,
+                "estimated_remaining_usd": balance.estimated_remaining_usd,
+                "reserved_inflight_usd": balance.reserved_inflight_usd,
+                "debited_usd_total": balance.debited_usd_total,
+                "recovered_debit_usd_total": balance.recovered_debit_usd_total,
+                "cycle_start_utc_timestamp": balance.cycle_start_utc.timestamp(),
+                "updated_at": time.time(),
+            }
+        )
 
     def _entity_to_balance(self, entity: Mapping[str, Any]) -> _BalanceRow | None:
         """Convert table entity to balance."""
+        entity = self._decode_currency_entity(entity)
         try:
             backend_id = str(entity.get("PartitionKey", ""))
             if not backend_id:
@@ -1557,18 +1610,21 @@ class AzureTableCreditStore:
 
     def _reservation_to_entity(self, reservation: _ReservationRow) -> dict[str, Any]:
         """Convert reservation to table entity."""
-        return {
-            "PartitionKey": reservation.backend_id,
-            "RowKey": f"{self._RESERVATION_ROW_PREFIX}{reservation.request_id}",
-            "request_id": reservation.request_id,
-            "backend_id": reservation.backend_id,
-            "estimated_cost_usd": reservation.estimated_cost_usd,
-            "created_at_utc": reservation.created_at_utc,
-            "state": reservation.state,
-        }
+        return self._encode_currency_entity(
+            {
+                "PartitionKey": reservation.backend_id,
+                "RowKey": f"{self._RESERVATION_ROW_PREFIX}{reservation.request_id}",
+                "request_id": reservation.request_id,
+                "backend_id": reservation.backend_id,
+                "estimated_cost_usd": reservation.estimated_cost_usd,
+                "created_at_utc": reservation.created_at_utc,
+                "state": reservation.state,
+            }
+        )
 
     def _entity_to_reservation(self, entity: Mapping[str, Any]) -> _ReservationRow | None:
         """Convert table entity to reservation."""
+        entity = self._decode_currency_entity(entity)
         try:
             row_key = str(entity.get("RowKey", ""))
             if not row_key.startswith(self._RESERVATION_ROW_PREFIX):

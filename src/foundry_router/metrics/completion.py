@@ -18,6 +18,7 @@ import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from foundry_router.currency import accounting_currency
 from foundry_router.logging import redact_dict
 
 if TYPE_CHECKING:
@@ -116,6 +117,7 @@ def _finite_nonnegative(value: float) -> bool:
 
 class CompletionEventSink:
     def __init__(self, settings: Any, *, dispatcher: _Dispatcher | None = None) -> None:
+        self._currency = accounting_currency(settings)
         validate_labels([*settings.models, *settings.backends])
         self._pairs = {
             (model, backend) for model, pool in settings.models.items() for backend in pool.backends
@@ -157,8 +159,13 @@ class CompletionEventSink:
             "status_code": status_code,
             "duration_seconds": latency_seconds,
         }
+        if self._currency == "CAD":
+            record["schema_version"] = 2
+            record["currency"] = "CAD"
         if estimated_cost_usd is not None:
-            record["estimated_cost_usd"] = estimated_cost_usd
+            record["estimated_cost" if self._currency == "CAD" else "estimated_cost_usd"] = (
+                estimated_cost_usd
+            )
         payload = json.dumps(redact_dict(record), allow_nan=False, separators=(",", ":"))
         if len(payload.encode()) > MAX_RECORD_BYTES:
             self._counts.invalid += 1

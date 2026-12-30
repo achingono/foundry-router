@@ -66,6 +66,7 @@ from foundry_router.routing import (
     ranked_model_backends,
     select_backend,
 )
+from foundry_router.service_tiers import model_service_tiers, service_tier_rejection
 
 
 def _backend_execution_deadline(
@@ -242,6 +243,7 @@ def build_router(
                 api_error=api_error,
                 finalize_non_streaming_credit=partial(
                     finalize_non_streaming_credit,
+                    operation=value.operation,
                     credit_store=credit_store,
                     rate_limit_store=quota,
                 ),
@@ -307,6 +309,11 @@ def build_router(
             )
         canonical_body = canonical_request_copy(body, resolution.resolved_model)
         pool = settings.models[resolution.resolved_model]
+        rejection = service_tier_rejection(
+            canonical_body, model_service_tiers(settings, resolution.resolved_model)
+        )
+        if rejection is not None:
+            return api_error(rejection.status_code, rejection.message, rejection.code)
         if canonical_body.get("stream") is True and not pool.streaming_enabled:
             return api_error(400, "Streaming is disabled for this model", "streaming_not_supported")
         work_lease = None
@@ -666,6 +673,7 @@ def build_router(
             api_error=api_error,
             finalize_non_streaming_credit=partial(
                 finalize_non_streaming_credit,
+                operation="embeddings",
                 credit_store=credit_store,
                 rate_limit_store=rate_limit_store,
             ),

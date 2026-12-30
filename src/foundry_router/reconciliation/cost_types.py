@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from foundry_router.config.cost_management import billing_currency
+from foundry_router.currency import AccountingCurrency, accounting_currency
 
 if TYPE_CHECKING:
     from foundry_router.reconciliation.exchange_rate import DailyExchangeRate
@@ -37,6 +38,7 @@ def cost_policy_fingerprint(settings: Any, group: str) -> str | None:
         settings.backend_cycle_start_day.get(group),
         settings.backend_cycle_allowance_usd.get(group),
         billing_currency(settings, config),
+        accounting_currency(settings),
     ]
     return hashlib.sha256(json.dumps(payload, separators=(",", ":")).encode()).hexdigest()
 
@@ -61,10 +63,12 @@ class CostCeiling:
     cycle_start_day: int
     allowance_usd: float
     policy_fingerprint: str
+    currency: AccountingCurrency = "USD"
 
     def __post_init__(self) -> None:
         if (
-            not math.isfinite(self.remaining_usd)
+            self.currency not in {"USD", "CAD"}
+            or not math.isfinite(self.remaining_usd)
             or self.remaining_usd < 0
             or not math.isfinite(self.allowance_usd)
             or self.allowance_usd < 0
@@ -76,7 +80,8 @@ class CostCeiling:
 
     def matches(self, settings: Any, balance: Any) -> bool:
         return (
-            self.policy_fingerprint == cost_policy_fingerprint(settings, self.credit_group)
+            self.currency == accounting_currency(settings)
+            and self.policy_fingerprint == cost_policy_fingerprint(settings, self.credit_group)
             and self.cycle_start_utc == balance.cycle_start_utc
             and self.cycle_start_day == balance.cycle_start_day
             and self.allowance_usd == balance.cycle_allowance_usd

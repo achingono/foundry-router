@@ -23,6 +23,7 @@ from foundry_router.credit import (
     estimate_response_usage_cost,
     extract_response_usage_tokens,
 )
+from foundry_router.service_tiers import model_service_tiers
 
 
 def api_error(status_code: int, message: str, error_type: str) -> JSONResponse:
@@ -162,10 +163,18 @@ async def finalize_non_streaming_credit(
     rate_limit_store: Any | None = None,
     quota_attempt_id: str | None = None,
     backend_id: str | None = None,
+    operation: str = "responses",
 ) -> float | None:
     is_success = 200 <= response.status_code < 300
     charged_cost = (
-        estimate_response_usage_cost(response, model, settings.pricing) if is_success else None
+        estimate_response_usage_cost(
+            response,
+            model,
+            settings.pricing,
+            allowed_service_tiers=model_service_tiers(settings, model, operation),
+        )
+        if is_success
+        else None
     )
     try:
         try:

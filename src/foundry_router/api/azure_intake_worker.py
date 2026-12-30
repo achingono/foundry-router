@@ -195,6 +195,16 @@ def _prepare(raw: bytearray, control: _WorkerControl) -> tuple[dict[str, Any], P
         ):
             _invalid(control, 422, "invalid_request")
     body = {**body, "model": canonical}
+    if control.operation == "responses" and pool.azure_service_tiers is not None:
+        from foundry_router.service_tiers import (  # noqa: PLC0415 -- child limits precede imports
+            ServiceTierError,
+            normalized_service_tier_body,
+        )
+
+        try:
+            body = normalized_service_tier_body(body, pool.azure_service_tiers)
+        except ServiceTierError:
+            _invalid(control, 422, "unsupported_service_tier")
     accepted = []
     for name, backend in zip(pool.backends, backends, strict=True):
         rejection = _adapter(backend.provider, control).check_request(

@@ -772,3 +772,31 @@ and [live compatibility remediation](../plans/foundry-three-models/mai-remediati
 The configured limit counts wire bytes, including JSON and Base64. The configuration ceiling is 1 GiB of wire input, which is a design ceiling rather than a proven deployment capacity. Encoded translated output also has a bound and may be larger than its input. Oversized or malformed input returns an explicit validation error before provider dispatch; intake capacity and preparation availability failures return `503 router_intake_busy` or `503 router_intake_unavailable`. Credit and quota admission still run before egress. Cancellation and stream finalization retain preparation ownership through cleanup; no retry or failover occurs after meaningful streaming output.
 
 The public request shapes and provider-specific capability restrictions remain in force. A larger intake setting does not enable unsupported parameters, streaming modes, generated media or provider limits. See [configuration](../configuration/index.md#optional-azure-intake-budgets) and [deployment gates](../operations/production-deployment.md).
+
+
+## Accounting diagnostics currency (Implemented locally)
+
+USD instances retain the existing USD-labelled admin status fields, Prometheus
+metrics and completion schema. CAD instances expose `accounting_currency: CAD`
+on `/admin/status`, and monetary field and metric names use `_cad` (for example,
+`estimated_remaining_cad` and `foundry_router_estimated_cost_cad_total`). Model,
+backend and credit-group identifiers keep their original values. OTLP monetary
+instruments use unit CAD. Structured monetary log keys also use the selected
+currency suffix. CAD completion observations use schema version 2 with `currency`
+and `estimated_cost`; these best-effort observations are not authoritative billing
+or a persistent ledger. Public Responses/embedding usage token counts and SSE
+bytes are unchanged. Environment-specific deployment and live inference require separate verification.
+
+
+## Configured Azure service-tier admission (Implemented locally)
+
+For Azure Foundry pools with `azure_service_tiers`, Responses accepts omitted or
+`auto` as an explicit upstream `default`, and explicit `default`. Explicit
+`priority` is accepted only when priced in that pool. Null, non-string and other
+unpriced values return HTTP 422 with error type `unsupported_service_tier`, before
+credit admission and egress. Alias and streaming requests use the same policy;
+embeddings and unconfigured providers retain existing behavior. The router makes
+a copy for normalization and preserves explicit priority through failover.
+Missing or unpriced returned tiers keep the full reservation and produce a
+redacted diagnostic; public provider output and SSE bytes are preserved. This
+policy does not establish exact billed cost or live priority-processing acceptance.

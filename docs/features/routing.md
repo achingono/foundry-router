@@ -158,3 +158,19 @@ Storage uncertainty returns sanitized 503 `quota_store_unavailable` and prevents
 backend dispatch. Explicit protected emergency fallback can exceed numeric quota limits,
 but cannot bypass storage correctness or row capacity. Live multi-replica provider admission
 and deployment clock guarantees remain unverified.
+
+
+## Priced Azure service tiers (Implemented locally)
+
+Opt-in `azure_service_tiers` belongs to a canonical Azure Foundry model pool.
+Aliases inherit it, and both initial selection and failover reject unpriced or
+ambiguous tier values before reservations. Omitted/`auto` is normalized to outbound
+`default` on a copy; explicit priced priority is preserved. Non-Azure providers
+and unconfigured pools retain their existing behavior. A missing or unpriced
+returned tier preserves the full conservative reservation rather than reducing
+it using an unsupported usage price. Raw streaming settlement requires priced terminal usage and clean EOF;
+interrupted, malformed, discarded or incomplete evidence retains the full reserve.
+Uncertainty remains latched, with unchanged SSE bytes and no failover after output. See the
+[configuration contract](../configuration/index.md) for exact literals and the
+composite-estimate assumptions. Production tariff and provider acceptance remain
+unverified by local tests.

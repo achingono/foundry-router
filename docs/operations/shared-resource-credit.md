@@ -195,3 +195,40 @@ reconciliation remains the way to adjust the estimate. The existing canonical
 ledger debit counters expose these charges. See [live enablement gates](../plans/foundry-three-models/evidence.md).
 
 The three-model production handoff preserved live balances and separately deducted one native diagnostic estimate; see [production evidence](../plans/foundry-three-models/production-evidence.md).
+
+
+## Accounting denomination changes (Implemented locally)
+
+The router supports a single USD or CAD accounting denomination. USD deployments
+retain their existing schema and configuration. A CAD deployment must use explicit
+CAD prices, neutral amount settings, and an isolated schema-v2 credit table. CAD
+state cannot be read by a USD-configured new binary, and CAD refuses legacy USD
+rows; old binaries that predate these checks still require enforced writer isolation.
+Never point an old USD revision at a CAD ledger or treat the currency setting as a
+conversion of existing amounts.
+
+A production reset or denomination change requires the reviewed maintenance
+procedure: fence intake, resolve pending work, capture an audit snapshot, stop and
+verify old writers, and use the exact isolated table/configuration with a tested
+immutable image. Confirm starting balances at the cutover cutoff, allowances,
+cycle days and reserves before create-if-absent initialization. Preserve reset
+idempotency and reconcile ambiguous writes. Readback and restart must prove the
+selected currency, ledger values, reserve admission and settlement before reopening
+intake. Actual billing tariff accuracy and live inference remain unverified.
+
+
+## Billing-export tariff admission (Implemented locally)
+
+The opt-in Azure model-pool service-tier policy rejects unsupported values before
+admission and preserves full reservations when returned tiers are missing or
+unpriced. It cannot prove billing component semantics or actual token bounds.
+Composite input estimates may include ordinary input, cache write and cached read
+maxima, with no cached-input discount; operators must retain the provenance and
+explicit component-count assumptions. Priority must be priced before enabling it
+in a pool. Historical observed rates and derived rates must remain distinguishable.
+
+To make an unpriced model unavailable, remove its pool and dependent aliases from
+routable configuration and discovery, and remove dangling settings. Unknown-model
+handling then rejects it before admission while readiness evaluates retained pools.
+Exact tariff application, balance reset, isolated state, immutable image, writer
+coordination and live acceptance remain separate production packet requirements.

@@ -29,6 +29,7 @@ from opentelemetry.sdk.metrics.export import (
 from opentelemetry.sdk.metrics.view import ExplicitBucketHistogramAggregation, View
 from opentelemetry.sdk.resources import Resource
 
+from foundry_router.currency import accounting_currency
 from foundry_router.metrics import LATENCY_BUCKETS_SECONDS, InMemoryMetricsStore
 
 MAX_REQUEST_BYTES = 1024 * 1024
@@ -156,7 +157,8 @@ class OtlpMetricsStore:
     ) -> None:
         if os.environ.get("OTEL_SDK_DISABLED", "").strip().lower() == "true":
             raise ValueError("Enabled telemetry cannot use a disabled OpenTelemetry SDK")
-        self._local = InMemoryMetricsStore()
+        self._currency = accounting_currency(settings)
+        self._local = InMemoryMetricsStore(self._currency)
         self._pairs = {
             (model, backend) for model, pool in settings.models.items() for backend in pool.backends
         }
@@ -209,7 +211,9 @@ class OtlpMetricsStore:
             meter = self._provider.get_meter("foundry_router", "0.1.0")
             self._requests = meter.create_counter("foundry_router_requests_total")
             self._latency = meter.create_histogram("foundry_router_latency_seconds", unit="s")
-            self._cost = meter.create_counter("foundry_router_estimated_cost_usd_total", unit="USD")
+            self._cost = meter.create_counter(
+                f"foundry_router_estimated_cost_{self._currency.lower()}_total", unit=self._currency
+            )
             self._entries = meter.create_counter("combination_exclusion_entries_total")
             self._resets = meter.create_counter("combination_exclusion_resets_total")
         except BaseException:

@@ -45,6 +45,7 @@ from foundry_router.routing.exclusion import (
     classify_exclusion_event,
     exclusion_stream_mode,
 )
+from foundry_router.service_tiers import model_service_tiers, service_tier_rejection
 
 
 @dataclass(frozen=True)
@@ -456,6 +457,12 @@ async def select_candidate_backend(
     effective_resolved = model
     effective_is_alias = bool(is_alias)
     ranked_candidates = ranked_model_backends(settings, model, excluded=excluded)
+    if body is not None:
+        rejection = service_tier_rejection(body, model_service_tiers(settings, model, operation))
+        if rejection is not None:
+            return BackendSelectionResult(
+                None, ranked_candidates, {}, False, feature_rejection=rejection
+            )
     if prepared_continuation is not None:
         assert body is not None
         try:

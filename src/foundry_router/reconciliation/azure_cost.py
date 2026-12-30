@@ -13,6 +13,7 @@ import httpx
 
 from foundry_router.config.cost_management import billing_currency
 from foundry_router.credit import calculate_cycle_window
+from foundry_router.currency import accounting_currency
 from foundry_router.reconciliation.cost_types import (
     CostCeiling,
     CostCeilingBatch,
@@ -123,6 +124,7 @@ class AzureCostManagementProvider:
                 now = datetime.now(UTC)
                 # Bind every policy field before the first await. A configuration change
                 # during FX/token/billing I/O must invalidate the fetched batch.
+                target_currency = accounting_currency(settings)
                 policies = tuple(
                     (
                         group,
@@ -135,7 +137,7 @@ class AzureCostManagementProvider:
                     for group, config in settings.cost_management_groups.items()
                 )
                 rate = None
-                if any(policy[2] == "CAD" for policy in policies):
+                if any(policy[2] != target_currency for policy in policies):
                     # Acquire only after the provider has an owner that can close its
                     # existing ARM client/credential if public transport setup fails.
                     if self._rate_client is None:
@@ -153,13 +155,17 @@ class AzureCostManagementProvider:
                         token.token,
                         currency=currency,
                     )
-                    if currency == "CAD":
+                    if currency != target_currency:
                         if rate is None:
                             raise CostEvidenceError("cost_exchange_rate_unavailable")
                         with localcontext() as context:
                             context.prec = DECIMAL_PRECISION
                             context.rounding = ROUND_CEILING
-                            cost = cost / rate.cad_per_usd
+                            cost = (
+                                cost / rate.cad_per_usd
+                                if currency == "CAD"
+                                else cost * rate.cad_per_usd
+                            )
                     # All validated values are bounded decimal numbers; do not round a ceiling up.
                     with localcontext() as context:
                         context.prec = DECIMAL_PRECISION
@@ -175,6 +181,7 @@ class AzureCostManagementProvider:
                             day,
                             allowance,
                             fingerprint,
+                            currency=target_currency,
                         )
                     )
                 return CostCeilingBatch(tuple(ceilings), now, rate)

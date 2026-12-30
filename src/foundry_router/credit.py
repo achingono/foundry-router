@@ -23,6 +23,8 @@ from foundry_router.credit_groups import (
     normalize_reconciliation,
     resolve_credit_group,
 )
+from foundry_router.currency import accounting_currency
+from foundry_router.service_tiers import response_tier_verified
 
 if TYPE_CHECKING:
     from foundry_router.reconciliation.cost_types import CostCeilingBatch
@@ -655,9 +657,15 @@ def _feature_estimate_required(body: dict[str, Any], model_pricing: Any) -> bool
 
 
 def estimate_response_usage_cost(
-    response: Any, model: str, pricing: dict[str, Any]
+    response: Any,
+    model: str,
+    pricing: dict[str, Any],
+    *,
+    allowed_service_tiers: tuple[str, ...] | None = None,
 ) -> float | None:
-    """Extract usage fields from non-streaming JSON responses when available."""
+    """Extract usage fields only when configured service-tier evidence is priced."""
+    if not response_tier_verified(response, allowed_service_tiers, model=model):
+        return None
     model_pricing = pricing.get(model)
     if model_pricing is None:
         return None
@@ -860,6 +868,7 @@ class InMemoryCreditStore:
     """Single-replica in-memory credit and reservation state."""
 
     def __init__(self) -> None:
+        self._accounting_currency: str | None = None
         self._lock = asyncio.Lock()
         self._snapshots: dict[str, _BackendCreditSnapshot] = {}
         self._reservations: dict[str, _Reservation] = {}
@@ -870,8 +879,12 @@ class InMemoryCreditStore:
     async def sync_from_settings(self, settings: Any) -> None:
         # `load_settings` is an lru_cache singleton, so the common production case
         # is repeated calls with the identical settings object; skip redundant work.
+        currency = accounting_currency(settings)
         now = datetime.now(UTC)
         async with self._lock:
+            if self._accounting_currency is not None and self._accounting_currency != currency:
+                raise CreditStoreError("Credit store currency mismatch")
+            self._accounting_currency = currency
             aliases = credit_membership(settings)
             groups = metered_credit_groups(settings)
             if (

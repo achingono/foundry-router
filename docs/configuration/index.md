@@ -4,8 +4,8 @@
 
 Configuration is externalized through validated environment variables and dotenv values. Secrets must come from environment variables, Azure Container Apps secrets, or managed identity where supported. They must never be committed to source, Git history, images, logs, or diagnostic responses. Retry/cooldown/failover settings are runtime behavior, and Phase 04 local credit estimation settings are runtime-enforced.
 
-Text pricing in `FOUNDRY_PRICING_JSON` accepts optional `cached_input_per_million`, in USD/M
-tokens, alongside ordinary `input_per_million` and `output_per_million`. The cached rate must be
+Text pricing in `FOUNDRY_PRICING_JSON` accepts optional `cached_input_per_million`, per million
+tokens in the selected accounting currency (USD by default), alongside ordinary `input_per_million` and `output_per_million`. The cached rate must be
 finite, nonnegative, nonboolean and no greater than the ordinary input rate. Use exact-provider
 pricing evidence; no default discount is inferred. Settlement discounts only a valid explicit
 cached subset in Responses `input_tokens_details.cached_tokens` or compatible
@@ -509,3 +509,86 @@ Status: Implemented locally and disabled by default. Raising the request limit r
 | `FOUNDRY_COMPLETION_LOGS_ENABLED` | `false`; independent bounded console completion sink |
 
 Byte budgets reject booleans and noninteger values. Input and prepared output are covered by scratch reservations. Linux address-space limits, JSON/Base64/Unicode expansion, concurrent preparation and stream ownership all affect actual capacity. The 1 GiB wire ceiling does not establish that a configured worker can accept that size. Keep ordinary provider limits independent. Completion console observations do not require enabling OTLP; see [completion logs](../operations/completion-logs.md).
+
+
+## Accounting currency (Implemented locally)
+
+`FOUNDRY_ACCOUNTING_CURRENCY` selects one denomination for all model prices, credit
+balances, reserves, reservations and reconciliation in an instance: `USD` (default)
+or `CAD`. This is a denomination contract, not an automatic currency conversion.
+For CAD, each pricing entry must explicitly contain `"currency":"CAD"`. A missing
+pricing currency means USD for backward compatibility; mismatched entries fail validation.
+
+CAD requires explicit neutral settings:
+
+| Setting | Meaning |
+| --- | --- |
+| `FOUNDRY_MIN_CREDIT_RESERVE_AMOUNT` | Nonnegative reserve floor in the selected currency |
+| `FOUNDRY_BACKEND_CYCLE_ALLOWANCE_AMOUNT_JSON` | Canonical credit-group cycle allowances |
+| `FOUNDRY_BACKEND_INITIAL_ESTIMATED_REMAINING_AMOUNT_JSON` | Canonical group starting estimates |
+| `FOUNDRY_RECONCILIATION_OVERRIDES_AMOUNT_JSON` | Optional replacement estimates, default empty |
+
+USD continues to support the existing USD-named settings. Supplying a legacy
+USD value with its neutral replacement is rejected. In CAD mode, explicitly
+supplied USD settings are rejected even if their numeric values happen to agree.
+Internal defaults do not count as supplied settings. Per-group reserve overrides
+use `min_credit_reserve_amount` and `min_credit_reserve_percent` in CAD mode;
+USD retains `min_credit_reserve_usd` and the percentage field.
+
+CAD Table state uses schema version 2, explicit `currency: CAD`, and monetary
+fields with `_amount` rather than `_usd`. Balance, reservation and settlement
+intent reads reject legacy, malformed and incompatible currency records. USD
+retains the legacy schema and rejects CAD records. An in-memory credit store is
+also bound to its first configured currency and cannot reinterpret its balances
+when settings change. Switching denomination requires a separately reviewed
+migration into isolated state; setting currency alone does not reset or convert
+existing balances.
+
+Admin monetary fields and metrics use `_cad` in CAD mode, with the explicit
+accounting currency on admin status. Completion observations use schema version
+2 with `currency` and `estimated_cost`; USD retains schema version 1. Azure cost
+reconciliation keeps CAD billing amounts unchanged for CAD accounting, and uses
+validated dated conversion only across USD/CAD. Policy fingerprints and ceilings
+include currency, so old evidence cannot apply to a new denomination.
+
+This currency core does not add context-tier or cache-write tariffs. Pricing
+unit validation and tariff coverage remain separate
+gates; historical billing exports do not establish current authoritative balances.
+
+
+## Opt-in Azure service-tier policy (Implemented locally)
+
+A canonical Azure Foundry-only pool can set `azure_service_tiers: ["default"]`
+or `["default", "priority"]` in `FOUNDRY_MODELS_JSON`. The policy must contain
+`default`, use only these two literals, and contain no duplicates. Other providers
+cannot use this Azure policy; pools without it retain existing behavior. Aliases
+inherit their canonical pool policy, including streaming and failover.
+
+For configured pools, omitted `service_tier` and explicit `auto` are normalized to
+outbound `default` using a request copy. Explicit `default` is accepted. Explicit
+`priority` is accepted only when it is included in the pool's priced policy; it
+is never silently downgraded by the router. Null, non-string and other values
+return HTTP 422 `unsupported_service_tier` before credit admission or egress.
+Embeddings do not inherit this Responses service-tier policy. The same frozen
+policy is included in isolated Azure intake preparation and encoding.
+
+A returned tier must explicitly match the priced policy to settle at the reported
+usage estimate. Missing, null or unexpected tiers retain the full reservation,
+including a prepared request's multi-attempt reserve, and emit only a redacted
+`service_tier_unverified` reason. Raw Azure SSE settlement requires priced terminal usage and clean upstream EOF.
+Keepalive-only, partial, cancelled, truncated, malformed or discarded evidence
+retains the full reservation. Uncertainty latches: a later priced event cannot
+undo earlier unsupported or unusable evidence. SSE bytes are
+preserved and there is no post-output failover. A legitimate downgrade to a
+configured `default` tier remains priced.
+
+The proposed billing-export configuration uses one composite input estimate:
+maximum ordinary-input price plus maximum cache-write price plus maximum
+cached-read price over the included context classes and priced service tiers;
+output uses the maximum included output price. It omits `cached_input_per_million`
+so reported cached tokens do not discount that composite. No monetary tariff is
+hard-coded in the implementation. This assumes each component's billed count is
+no greater than the input count; that premise and initial token estimates are
+not verified provider bounds. These are conservative estimates under stated
+assumptions, not invoice-exact prices or proven billing ceilings. The production
+configuration, tariff evidence and rollout remain separately reviewed gates.

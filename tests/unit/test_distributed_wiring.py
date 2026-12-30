@@ -33,7 +33,8 @@ def test_build_stores_memory_returns_singletons() -> None:
     assert clients == ()
 
 
-def test_build_stores_table_returns_shared_table_stores() -> None:
+@pytest.mark.parametrize("currency", [None, "USD", "CAD"])
+def test_build_stores_table_returns_shared_table_stores(currency: str | None) -> None:
     pytest.importorskip("azure.data.tables")
     settings = SimpleNamespace(
         state_backend="table",
@@ -42,9 +43,12 @@ def test_build_stores_table_returns_shared_table_stores() -> None:
         table_credit_name="routercredit",
         table_request_timeout_seconds=5.0,
     )
+    if currency is not None:
+        settings.accounting_currency = currency
     health, credit, rate_limit, clients = build_stores(settings)
     assert isinstance(health, AzureTableHealthStore)
     assert isinstance(credit, AzureTableCreditStore)
+    assert credit._currency == (currency or "USD")
     assert isinstance(rate_limit, InMemoryRateLimitStore)
     assert len(clients) == 2
 

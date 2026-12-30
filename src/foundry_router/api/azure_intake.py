@@ -95,6 +95,7 @@ class _Model(_FrozenModel):
     backends: tuple[str, ...]
     streaming_enabled: bool
     price: _Price | None
+    azure_service_tiers: tuple[Literal["default", "priority"], ...] | None = None
 
 
 class _PolicyDocument(_FrozenModel):
@@ -117,6 +118,12 @@ class _PolicyDocument(_FrozenModel):
                 raise ValueError("Invalid model policy")
             if any(backend not in self.backends for backend in model.backends):
                 raise ValueError("Unknown policy backend")
+            if model.azure_service_tiers is not None and (
+                "default" not in model.azure_service_tiers
+                or len(set(model.azure_service_tiers)) != len(model.azure_service_tiers)
+                or any(self.backends[name].provider != "azure_foundry" for name in model.backends)
+            ):
+                raise ValueError("Invalid Azure service-tier policy")
         if any(
             alias in self.models or target not in self.models
             for alias, target in self.aliases.items()
@@ -192,6 +199,7 @@ class AzureIntakePolicy:
                     "backends": list(pool.backends),
                     "streaming_enabled": pool.streaming_enabled,
                     "price": prices.get(name),
+                    "azure_service_tiers": getattr(pool, "azure_service_tiers", None),
                 }
                 for name, pool in settings.models.items()
             },
@@ -254,6 +262,7 @@ class _Rejection(_FrozenModel):
         "unsupported_input",
         "streaming_not_supported",
         "request_estimation_unavailable",
+        "unsupported_service_tier",
     ]
 
 

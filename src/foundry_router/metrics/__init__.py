@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import asyncio
 from collections import defaultdict
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from foundry_router.currency import AccountingCurrency
 
 LATENCY_BUCKETS_SECONDS = (0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0)
 
@@ -71,7 +74,10 @@ def _render_credit_debit_lines(debits: dict[str, tuple[float, float]] | None) ->
 class InMemoryMetricsStore:
     """Thread-safe metric snapshots rendered in Prometheus text format."""
 
-    def __init__(self) -> None:
+    def __init__(self, currency: AccountingCurrency = "USD") -> None:
+        if currency not in {"USD", "CAD"}:
+            raise ValueError("Unsupported accounting currency")
+        self.accounting_currency = currency
         self._lock = asyncio.Lock()
         self._request_totals: dict[tuple[str, str, str], int] = defaultdict(int)
         self._latency_sum_seconds: dict[tuple[str, str], float] = defaultdict(float)
@@ -298,4 +304,14 @@ class InMemoryMetricsStore:
 
         lines.extend(_render_alias_info_lines(model_aliases))
 
-        return "\n".join(lines) + "\n"
+        return _currency_metric_text(lines, self.accounting_currency)
+
+
+def _currency_metric_text(lines: list[str], currency: AccountingCurrency) -> str:
+    if currency == "CAD":
+        adjusted = []
+        for line in lines:
+            prefix, separator, rest = line.partition("{")
+            adjusted.append(prefix.replace("_usd", "_cad") + separator + rest)
+        lines = adjusted
+    return "\n".join(lines) + "\n"
