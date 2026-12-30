@@ -9,13 +9,16 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from .errors import AuthorizationError, ProtocolError
 from .schema import canonical_json, parse_canonical_json, require_exact_keys
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from cryptography.hazmat.primitives.asymmetric.ed25519 import (
-        Ed25519PrivateKey,
         Ed25519PublicKey,
     )
 
@@ -113,3 +116,25 @@ def verify_object(
     except InvalidSignature as exc:
         raise AuthorizationError("signature verification failed") from exc
     return payload
+
+
+def load_ed25519_private_key(path: Path, *, label: str) -> Ed25519PrivateKey:
+    """Load one owner-only PEM Ed25519 signing key from its provisioned file.
+
+    Never place signing keys inside the runner image or its environment: the
+    path is owner-only, the bytes stay process-local, and the loader refuses
+    shared directories rather than inheriting an unguarded key.
+    """
+    if not path.is_absolute() or "\x00" in str(path):
+        raise ProtocolError(f"{label} key path is not an absolute bounded path")
+    try:
+        encoded = path.read_bytes()
+    except OSError as exc:
+        raise ProtocolError(f"{label} signing key is unreadable") from exc
+    try:
+        key = serialization.load_pem_private_key(encoded, password=None)
+    except (ValueError, TypeError) as exc:
+        raise ProtocolError(f"{label} signing key is not valid PEM") from exc
+    if not isinstance(key, Ed25519PrivateKey):
+        raise ProtocolError(f"{label} signing key is not Ed25519")
+    return key

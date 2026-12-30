@@ -594,12 +594,17 @@ def local_snapshot(azure: Azure, app: Json) -> Json:
                     break
                 payload.extend(chunk)
                 require(len(payload) <= MAX_BYTES, "Snapshot capacity exceeded")
-                if b"G1_SNAPSHOT:" in payload and b"\n" in payload.split(b"G1_SNAPSHOT:", 1)[1]:
-                    break
-            if process.poll() is not None:
-                break
         else:
             raise RefusalError("Snapshot deadline")
+        remaining = deadline - time.monotonic()
+        require(remaining > 0, "Snapshot natural CLI closure deadline")
+        try:
+            code = process.wait(timeout=remaining)
+        except subprocess.TimeoutExpired:
+            raise RefusalError("Snapshot natural CLI closure uncertain") from None
+        require(
+            code == 0 and time.monotonic() < deadline, "Snapshot natural CLI exit zero required"
+        )
     finally:
         if process.poll() is None:
             process.terminate()
@@ -611,10 +616,11 @@ def local_snapshot(azure: Azure, app: Json) -> Json:
         os.close(master)
     records = [
         line.split(b"G1_SNAPSHOT:", 1)[1]
-        for line in payload.splitlines()
+        for line in payload.splitlines(keepends=True)
         if b"G1_SNAPSHOT:" in line
     ]
     require(len(records) == 1, "No unique structured snapshot; console withheld")
+    require(records[0].endswith((b"\r", b"\n")), "Incomplete structured snapshot")
     return {
         **json.loads(records[0]),
         "revision": writer["revision"],

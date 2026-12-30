@@ -639,6 +639,48 @@ class GatewayState:
             return None
         return self._packet.cases[self._next_case].case_id
 
+    async def describe(self) -> dict[str, object]:
+        """Read-only sanitized status snapshot; no transition or authorization.
+
+        Used by the audit-only admin route and the proxy expiry monitor. The
+        snapshot states the exact observed phase, lease, and pending-dispatch
+        binding and never exposes capability tokens, credentials, request or
+        response content. Sampling reuses the state machine's own strict
+        rules; a refused sample raises and callers must treat any raise as
+        close.
+        """
+        async with self._lock:
+            sample = self._sample()
+            packet = self._packet
+            pending = (
+                {
+                    "case_id": self._pending.case_id,
+                    "dispatch_record_sha256": self._pending.record_sha256,
+                }
+                if self._pending is not None
+                else None
+            )
+            dispatched = (
+                {
+                    "case_id": self._dispatched.case_id,
+                    "dispatch_record_sha256": self._dispatched.record_sha256,
+                }
+                if self._dispatched is not None
+                else None
+            )
+            return {
+                "phase": self._phase.value,
+                "session_id": packet.session_id if packet else None,
+                "not_after_utc_ns": packet.not_after_utc_ns if packet else None,
+                "lease_expires_boottime_ns": self._lease_expires_boottime_ns,
+                "next_case_id": self.next_case_id,
+                "pending_dispatch": pending,
+                "dispatched_case": dispatched,
+                "sample_utc_ns": sample.utc_ns,
+                "sample_uncertainty_ns": sample.uncertainty_ns,
+                "sample_boottime_ns": sample.boottime_ns,
+            }
+
     def _sample(self) -> ClockSample:
         sample = self._clock.sample()
         if (

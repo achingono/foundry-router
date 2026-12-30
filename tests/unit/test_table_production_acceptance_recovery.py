@@ -276,6 +276,12 @@ def program(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path
     )
     (original_dir / "execution.lock").touch(mode=0o600)
     monkeypatch.setattr(r, "ORIGINAL_PACKET_SHA", packet_sha)
+    # Bind only this fake-Azure program to its current synthetic dependencies.
+    # The recovery runner's historical production pins remain unchanged.
+    monkeypatch.setattr(r, "HELPER_SHA", r.h.file_hash(Path(r.h.__file__)))
+    monkeypatch.setattr(
+        r, "HELPER_TEST_SHA", r.h.file_hash(ROOT / "tests/unit/test_table_production_acceptance.py")
+    )
     monkeypatch.setattr(r, "Azure", FakeAzure)
     monkeypatch.setattr(r, "Budget", FastBudget)
     monkeypatch.setattr(r.h, "source_binding", lambda *_args: {"synthetic": True})
@@ -408,7 +414,7 @@ def test_failure_stops_without_replay_refund_or_later_slots(
     assert (original_dir / r.GUARD).exists()
     assert not (original_dir / "results.json").exists()
     assert r.read(original_dir / "program-ledger.json")["phase1_reserved_usd"] == pytest.approx(
-        0.01792
+        r.read(original_dir / "prepared.json")["phase_reserved_usd"]
     )
     if fault in {"cold_balance", "patch_uncertain", "missing_current_counter"}:
         assert not (original_dir / "case-0-consumed.json").exists()
@@ -661,6 +667,20 @@ def test_frozen_helper_drift_refuses_readonly_prepare(
     original_dir, recovery_dir, test = program
     monkeypatch.setattr(r, "HELPER_SHA", "unreviewed")
     with pytest.raises(r.h.RefusalError, match="Frozen G1 helper drift"):
+        r.prepare(
+            argparse.Namespace(
+                original_dir=original_dir, artifact_dir=recovery_dir, executor_ip="192.0.2.25"
+            )
+        )
+    assert not (recovery_dir / "prepared.json").exists() and not test.mutations
+
+
+def test_frozen_helper_test_drift_refuses_readonly_prepare(
+    program: tuple[Path, Path, FakeAzure], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original_dir, recovery_dir, test = program
+    monkeypatch.setattr(r, "HELPER_TEST_SHA", "unreviewed")
+    with pytest.raises(r.h.RefusalError, match="Frozen G1 tests drift"):
         r.prepare(
             argparse.Namespace(
                 original_dir=original_dir, artifact_dir=recovery_dir, executor_ip="192.0.2.25"
